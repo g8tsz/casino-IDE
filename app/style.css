@@ -217,7 +217,7 @@ canvas.wave { width: 100%; height: 90px; background: var(--bg); border: 1px soli
 .pvwin { position: fixed; z-index: 40; background: #0b0c0f; border: 1px solid var(--line2); border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 18px 60px rgba(0, 0, 0, .6); overflow: hidden; }
 .pvwin.float { left: 6vw; top: 54px; width: min(1240px, 80vw); height: min(760px, 82vh); resize: both; min-width: 420px; min-height: 260px; }
 .pvwin.max { inset: 0; border-radius: 0; }
-.pvwin.dock { top: 44px; right: 0; bottom: 0; width: 46vw; border-radius: 0; border-width: 0 0 0 1px; }
+.pvwin.dock { top: 44px; right: 0; bottom: 0; width: 40vw; min-width: 380px; border-radius: 0; border-width: 0 0 0 1px; }
 .pvwin.min { right: 16px; bottom: 34px; width: 520px; height: 41px; resize: none; } .pvwin.min .pvstage { display: none; }
 .pvmenu { display: flex; align-items: center; gap: 2px; padding: 5px 8px; flex: none; position: relative; background: #121418; border-bottom: 1px solid var(--line); }
 .pvmenu > button { border: 0; background: none; padding: 5px 11px; border-radius: 6px; cursor: pointer; color: #d5d6d8; white-space: nowrap; }

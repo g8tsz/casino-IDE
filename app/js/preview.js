@@ -29,8 +29,8 @@ function fit() {
 }
 async function launch() {
   try {
+    info ||= await api.get("/replay/info", { game: st.game })        // modes and book counts come from disk, not the server
     if (!(await lgs.up())) return offline()
-    info ||= await api.get("/replay/info", { game: st.game })
     if (st.replay) {
       // A replay has no session: the game fetches the book from /bet/replay and plays it back.
       const q = new URLSearchParams({ replay: "true", game: st.game, version: "1", mode: st.replay.mode, event: String(st.replay.event), rgs_url: info.rgs, currency: st.social ? "XSC" : st.currency,
@@ -110,6 +110,7 @@ const MENUS = {
       h("div.row", h("button.btn.primary.small", { onclick: () => {
         const m = cur(); if (!m) return toast("Select a game mode.")
         st.replay = { mode: m.name, event: Math.max(0, Math.min(m.books - 1, Math.floor(Number(eventIn.value) || 0))) }; st.bet = betIn.value || "1"; closeMenu(); launch()
+        lgs.up().then(up => { if (!up) toast("Start the game server (button in the preview) and the replay will play.") })
       } }, "Replay"), h("button.btn.small", { title: "A random book of this mode", onclick: () => { const m = cur(); if (m) eventIn.value = Math.floor(Math.random() * m.books) } }, "Random"),
         st.replay && h("button.btn.small", { onclick: () => { st.replay = null; closeMenu(); launch() } }, "Back to live")),
       modes.length ? null : small("No published math yet, so there are no books to replay."))
@@ -121,6 +122,9 @@ function setMode(mode) {
   st.mode = mode
   win.className = "pvwin " + mode
   if (mode !== "float") { win.style.left = win.style.top = win.style.width = win.style.height = "" }
+  // Docked: sits between the work area and the chat, above the output bar, so nothing is covered.
+  win.style.right = mode === "dock" ? document.getElementById("chat").offsetWidth + "px" : ""
+  win.style.bottom = mode === "dock" ? document.getElementById("output").offsetHeight + "px" : ""
   requestAnimationFrame(fit)
 }
 export function close() { closeMenu(); win?.remove(); win = null; session = null }
