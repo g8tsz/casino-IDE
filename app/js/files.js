@@ -127,7 +127,9 @@ export async function render(el, arg) {
   emptyEl = h("div", { id: "edempty" }, "Open a file from the tree. Ctrl+S saves.")
   el.append(treeEl, h("div", { id: "edwrap" }, tabsEl, emptyEl, edEl))
   await loadMonaco()
-  editor = monaco.editor.create(edEl, { theme: "studio", automaticLayout: true, fontSize: 13, fontFamily: "Cascadia Code, Consolas, monospace", minimap: { enabled: false }, model: null, scrollBeyondLastLine: false })
+  editor = monaco.editor.create(edEl, { theme: "studio", automaticLayout: true, fontSize: 13, fontFamily: "Cascadia Code, Consolas, monospace", minimap: { enabled: false }, model: null, scrollBeyondLastLine: false, unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: false } })
+  // Closing the app or reloading with unsaved edits asks first.
+  window.addEventListener("beforeunload", e => { if ([...open.values()].some(f => f.model.getValue() !== f.saved)) { e.preventDefault(); e.returnValue = "" } })
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => save().catch(e => toast(e.message)))
   built = true; readyResolve()
   shownGame = app.game

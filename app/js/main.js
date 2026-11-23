@@ -90,7 +90,7 @@ const outEl = document.getElementById("output"), logEl = document.getElementById
 const tidy = text => text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "\n").replace(/^[\s│┌┐└┘─█-]*$/gm, "").replace(/[│┌┐└┘]/g, "").replace(/\n{2,}/g, "\n")
 function drawJobs() {
   const tabs = clear(document.getElementById("jobtabs"))
-  for (const j of [...jobs.values()].slice(-6)) tabs.append(h("button.jobtab." + (j.code == null ? "run" : j.code === 0 ? "done" : "fail") + (shown === j.id ? ".on" : ""), { onclick: () => showJob(j.id) }, j.title))
+  for (const j of [...jobs.values()].slice(-6)) tabs.append(h("button.jobtab." + (j.code == null ? "run" : j.code === 0 || j.terminal ? "done" : "fail") + (shown === j.id ? ".on" : ""), { onclick: () => showJob(j.id) }, j.title))
   const cur = jobs.get(shown)
   document.getElementById("jobkill").hidden = !cur || cur.code != null
   termIn.hidden = !(cur && cur.terminal && cur.code == null)
