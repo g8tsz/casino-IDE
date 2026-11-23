@@ -8,7 +8,7 @@ export function render(el) {
   if (!app.state.workspaceOk) el.append(h("div.banner.warn", { style: { marginBottom: "12px" } }, h("div", h("b", "Point Casino Studio at your games folder"), `${app.state.workspace} has no _game-kit folder, so New game, Maths runs and Play will not work from here.`), h("div.grow"), h("button.btn.primary", { onclick: () => go("settings") }, "Open Settings")))
   if (!app.game || !app.info) {
     el.append(h("div.card.stack", h("div", "Everything needed to take a slot or burst game from an idea to a Stake upload lives here: files, AI, maths, sounds, play and audit."),
-      h("div.row", h("button.btn.primary", { onclick: newGameDialog }, "New game"), h("span.muted", `${app.state.games.length} games in ${app.state.workspace}`))))
+      h("div.row", h("button.btn.primary", { onclick: newGameDialog }, "New game"), h("span.muted", app.state.games.length ? `${app.state.games.length} game${app.state.games.length > 1 ? "s" : ""} in the app` : "No games in the app yet. Start one, or add an existing folder from the Game list at the top."))))
     return
   }
   const i = app.info, s = i.steps

@@ -1,7 +1,6 @@
 // Skills library: every SKILL.md found under the skill roots, plus the kit guides.
 import fs from "node:fs"
 import fsp from "node:fs/promises"
-import os from "node:os"
 import path from "node:path"
 import * as ws from "./workspace.mjs"
 import * as settings from "./settings.mjs"
@@ -10,12 +9,9 @@ import * as settings from "./settings.mjs"
 const CASINO = /slot|stake|casino|math|rtp|engine|game|audit|reel|spin|sprite|vfx|audio|sound|book|bonus|rgs|qa|ux|ui-|pixi|svelte|animation|balanc|mechanic|review|autoplay|turbo|nexus/i
 
 function roots() {
-  const repo = ws.repoRoot(), home = os.homedir()
+  // The studio's skills ship with the app in ./skills. More folders can be added in Settings.
   const list = [
-    { dir: path.join(repo, ".cursor", "skills"), source: "Project skills" },
-    { dir: path.join(repo, "stake-engine-skills"), source: "Stake Engine skills" },
-    { dir: path.join(home, "Desktop", "stake engine skills", "stake-engine-marketplace", "stake-engine-skills", "skills"), source: "Stake Engine plugin" },
-    { dir: path.join(home, ".claude", "skills"), source: "Claude skills" },
+    { dir: path.join(ws.APP_DIR, "skills"), source: "Casino Studio" },
     ...settings.load().skillRoots.map(dir => ({ dir, source: "Added folder" })),
   ]
   return list.filter(r => fs.existsSync(r.dir))
@@ -60,20 +56,6 @@ export async function all(force) {
       }
       byName.set(name, { name, description, source: r.source, file, refs, casino: CASINO.test(name + " " + description), chars: text.length })
     }
-  }
-  // Kit guides behave like skills too.
-  const kit = path.join(ws.root(), "_game-kit")
-  for (const [name, relFile, description] of [
-    ["kit-overview", "README.md", "Game kit: start a new burst, slot or Slot Engine game and the rules that always apply."],
-    ["kit-checklist", "CHECKLIST.md", "Delivery checklist for every game made from the kit."],
-    ["kit-slot-engine", "slot-engine/README.md", "Slot Engine 0.4 family: template files, book events, rules that save time."],
-    ["kit-burst-engine", "burst/ENGINE.md", "Burst engine: the names each art module must provide."],
-    ["kit-burst-theme", "burst/THEME_GUIDE.md", "Burst theme guide: every piece of text, rules page, music and sounds."],
-    ["kit-stake-compliance", "shared/README.md", "Shared Stake compliance modules (stake-kit.js): currency, Space, resume, replay, social wording."],
-    ["slot-engine-tools", "../_slot-engine/README.md", "Shared Slot Engine tools: local game server, verify_publish.py, shared mechanics."],
-  ]) {
-    const file = path.join(kit, relFile)
-    if (fs.existsSync(file) && !byName.has(name)) byName.set(name, { name, description, source: "Game kit", file, refs: [], casino: true, chars: fs.statSync(file).size })
   }
   cached = [...byName.values()].sort((a, b) => (b.casino - a.casino) || a.name.localeCompare(b.name))
   cachedAt = Date.now()

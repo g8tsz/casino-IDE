@@ -13,6 +13,9 @@ The app lives in its own repo, outside the games repo. On first run, set **Setti
 studio's `games` folder (the one with `_game-kit` and `_slot-engine`), or set `CASINO_STUDIO_WORKSPACE`. The Overview
 warns until it points at one.
 
+The app lists only the games you create with **New game** or add with **Game → Add an existing game…**. Other folders in
+the games folder are left alone and not shown.
+
 ## What is in it
 
 | Panel | What it does |
@@ -25,7 +28,7 @@ warns until it points at one.
 | **Sounds** | A synth: effects (two oscillators, FM, noise, filter sweep, envelope, note runs, echo, drive) and a 16-step music loop maker. Rendered locally, saved into the game as `.ogg` (ffmpeg) or `.wav`. Nothing sampled, nothing to license. |
 | **Play** | The game on the shared local game server (`_slot-engine`, real books) at the review sizes: 1024×576, 400×225, 800×450, 425×812. Social mode, language, a bad `rgs_url`, and forced outcomes. |
 | **Audit** | Engine's approval checklist as code checks, keyed by guideline ID, with `file:line` evidence that opens in the editor. Verdicts: PASS, FAIL, AT RISK, NEEDS A HUMAN, N/A. "Fix with AI" per finding; "Deep review with AI" runs Engine's full self-check prompt (`server/audit/engine-review-prompt.md`). |
-| **Skills** | Every skill the studio has (project skills, Stake Engine skills, Claude skills, the kit guides). The AI sees the list on each message and loads the one that fits; attach one to force it. |
+| **Skills** | The studio's casino skills, shipped with the app in `skills/` (64 of them: math, mechanics, audit, audio, UI, rules text, the kit guides). More folders can be added in Settings. The AI sees the list on each message and loads the one that fits; attach one to force it. |
 | **AI spend** | Cost and use per AI, per model, per kind of job and per game, from a local ledger of every request. Monthly budget with a warning. |
 | **Settings** | API keys, which model does which job, model prices, budget, approvals, fun-rule targets, folders. |
 

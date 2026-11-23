@@ -56,6 +56,7 @@ export async function reloadGames(select) {
   const sel = clear(document.getElementById("game"))
   sel.append(h("option", { value: "" }, "(no game)"))
   for (const g of app.state.games) sel.append(h("option", { value: g.id }, g.id))
+  sel.append(h("option", { value: "+add" }, "Add an existing game…"))
   if (select) await setGame(select)
 }
 export async function refreshSpend() {
@@ -103,6 +104,20 @@ export async function runCommand(command, cwd, title) {
   return watchJob(id, title || command)
 }
 
+// Games are listed only once added here (or created with New game). Removing one from the list never deletes its folder.
+function addGameDialog() {
+  document.getElementById("game").value = app.game
+  const name = h("input", { type: "text", placeholder: "folder name, for example spore-kingdom", style: { width: "100%" } }), err = h("div.bad")
+  const add = async () => { try { await api.post("/games/add", { id: name.value.trim() }); closeModal(); await reloadGames(name.value.trim()) } catch (e) { err.textContent = e.message } }
+  name.onkeydown = e => { if (e.key === "Enter") add() }
+  const mine = h("div.stack", { style: { gap: "4px", margin: "12px 0" } })
+  for (const g of app.state.games) mine.append(h("div.row", h("span", g.id), h("div.grow"), h("button.link", { title: "Takes it off the list. The folder is not touched.", onclick: async () => { await api.post("/games/remove", { id: g.id }); if (app.game === g.id) app.game = ""; closeModal(); await reloadGames(app.game) } }, "Remove from list")))
+  modal([h("h2", "Add an existing game"), h("p.muted", `Type the name of a game folder inside ${app.state.workspace}. Only games you add or create show up in the app.`), name, err,
+    app.state.games.length ? h("div", h("h3", { style: { marginTop: "14px" } }, "In the app now"), mine) : null,
+    h("div.row", { style: { justifyContent: "flex-end", marginTop: "10px" } }, h("button.btn", { onclick: closeModal }, "Close"), h("button.btn.primary", { onclick: add }, "Add"))])
+  name.focus()
+}
+
 function newGameDialog() {
   const f = { folder: h("input", { type: "text", placeholder: "moon-miner" }), name: h("input", { type: "text", placeholder: "Moon Miner" }),
     family: h("select", h("option", { value: "slot-engine" }, "Slot game: Slot Engine 0.4 math (default)"), h("option", { value: "burst" }, "Burst game: a character does one action per bet"), h("option", { value: "slot" }, "Slot game: 7x5 cluster tumble with frontend base")),
@@ -121,7 +136,7 @@ function newGameDialog() {
           const { id } = await api.post("/newgame", body)
           closeModal()
           const code = await watchJob(id, "New game: " + body.folder)
-          if (code === 0) { await reloadGames(body.folder); toast("Game created. Next: Maths."); go("home") } else toast("The kit reported a problem: see Output.")
+          if (code === 0) { await api.post("/games/add", { id: body.folder }); await reloadGames(body.folder); toast("Game created. Next: Maths."); go("home") } else toast("The kit reported a problem: see Output.")
         } catch (e) { err.textContent = e.message }
       } }, "Create"))])
   sync()
@@ -131,7 +146,7 @@ async function boot() {
   const rail = document.getElementById("rail")
   for (const v of VIEWS) rail.append(v ? h("button", { "data-view": v[0], onclick: () => go(v[0]) }, v[1]) : h("div.sep"))
   await reloadGames()
-  document.getElementById("game").onchange = e => setGame(e.target.value)
+  document.getElementById("game").onchange = e => e.target.value === "+add" ? addGameDialog() : setGame(e.target.value)
   document.getElementById("newgame").onclick = newGameDialog
   document.getElementById("playbtn").onclick = () => go("play")
   document.getElementById("spendpill").onclick = () => go("spend")

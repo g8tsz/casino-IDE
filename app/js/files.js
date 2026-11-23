@@ -43,7 +43,7 @@ async function drawDir(container, dir, depth) {
 }
 async function drawTree() {
   clear(treeEl)
-  const search = h("input", { type: "text", placeholder: "Search in " + (app.game || "all games") + " (Enter)" })
+  const search = h("input", { type: "text", placeholder: "Search in " + (app.game || "this game") + " (Enter)", disabled: !app.game })
   const hits = h("div")
   search.onkeydown = async e => {
     if (e.key !== "Enter") return
@@ -56,7 +56,9 @@ async function drawTree() {
   treeEl.append(h("div.searchbox", search), hits)
   const root = h("div")
   treeEl.append(root)
-  await drawDir(root, app.game || "", 0)
+  // With no game picked there is nothing to browse: the games folder itself is not listed.
+  if (app.game) await drawDir(root, app.game, 0)
+  else root.append(h("div.hit.faint", "Pick or add a game to see its files."))
 }
 
 function drawTabs() {

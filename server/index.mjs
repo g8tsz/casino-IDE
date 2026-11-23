@@ -84,6 +84,18 @@ async function api(req, res, url) {
         providers: { claude: claude.available(), openai: openai.available() }, images: images.available(), lgs: { port: LGS_PORT, web: LGS_WEB_PORT } })
     }
     case "GET /games": return json(res, await ws.games())
+    case "POST /games/add": {
+      const b = await body(req), id = String(b.id || "").trim().replace(/[\\/]+$/, "")
+      if (!/^[A-Za-z0-9][A-Za-z0-9 _-]*$/.test(id) || !fs.existsSync(ws.resolve(id)) || !fs.statSync(ws.resolve(id)).isDirectory()) throw new Error(`There is no folder named "${id}" in ${ws.root()}.`)
+      const list = settings.load().myGames || []
+      if (!list.includes(id)) settings.save({ myGames: [...list, id] })
+      return json(res, await ws.games())
+    }
+    case "POST /games/remove": {
+      const b = await body(req)
+      settings.save({ myGames: (settings.load().myGames || []).filter(x => x !== b.id) })
+      return json(res, await ws.games())
+    }
     case "GET /game": return json(res, ws.gameInfo(q.get("id")))
     case "GET /fs/list": return json(res, await ws.list(q.get("path") || ""))
     case "GET /fs/read": return json(res, await ws.read(q.get("path")))

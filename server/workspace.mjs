@@ -158,10 +158,13 @@ export function gameInfo(folder) {
     },
   }
 }
+// Only the games added to the app are listed: the games folder can hold many others that are none of its business.
 export async function games() {
+  const mine = new Set(settings.load().myGames || [])
   const items = await fsp.readdir(root(), { withFileTypes: true })
   const out = []
   for (const d of items) {
+    if (!mine.has(d.name)) continue
     if (!d.isDirectory() || d.name.startsWith("_") || d.name.startsWith(".") || SKIP.has(d.name)) continue
     const abs = path.join(root(), d.name)
     if (!has(path.join(abs, "frontend")) && !has(path.join(abs, "math")) && !has(path.join(abs, "upload"))) continue

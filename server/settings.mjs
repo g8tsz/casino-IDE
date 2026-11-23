@@ -21,6 +21,7 @@ export const DEFAULT_MODELS = [
 const DEFAULTS = {
   workspace: "",            // games folder; filled in by the server on first run
   skillRoots: [],           // extra skill folders
+  myGames: [],              // game folders shown in the app; games already in the folder are not listed until added
   models: DEFAULT_MODELS,
   // "Auto" picks a model by the kind of job.
   routes: {

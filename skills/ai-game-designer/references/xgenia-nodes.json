@@ -1,0 +1,1271 @@
+{
+  "source": "https://docsapp.xgenia.com/nodes/ (XGENIA Node Reference, captured 2026-10-31)",
+  "schemaVersion": 1,
+  "colors": {
+    "visual": "UI / Pixi / debug rendering nodes",
+    "data": "data, variables, math, ML, cloud records",
+    "custom": "custom code nodes (Expression, Function, Script, CSS Definition, Simple JavaScript)",
+    "logic": "logic, events, slot features, navigation, components",
+    "connection": "REST, cloud functions, MCP"
+  },
+  "categories": [
+    {
+      "category": "UI Elements",
+      "color": "visual",
+      "nodes": [
+        {
+          "name": "Group",
+          "docs": "https://docsapp.xgenia.com/nodes/basic-elements/group/"
+        },
+        {
+          "name": "Columns",
+          "docs": "https://docsapp.xgenia.com/nodes/basic-elements/columns/"
+        },
+        {
+          "name": "Text",
+          "docs": "https://docsapp.xgenia.com/nodes/basic-elements/text/"
+        },
+        {
+          "name": "Image",
+          "docs": "https://docsapp.xgenia.com/nodes/basic-elements/image/"
+        },
+        {
+          "name": "Video",
+          "docs": "https://docsapp.xgenia.com/nodes/basic-elements/video/"
+        },
+        {
+          "name": "Circle",
+          "docs": "https://docsapp.xgenia.com/nodes/basic-elements/circle/"
+        },
+        {
+          "name": "Icon",
+          "docs": "https://docsapp.xgenia.com/nodes/basic-elements/icon/"
+        },
+        {
+          "name": "Button",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/button/"
+        },
+        {
+          "name": "Checkbox",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/checkbox/"
+        },
+        {
+          "name": "Dropdown",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/dropdown/"
+        },
+        {
+          "name": "Radio Button",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/radio-button/"
+        },
+        {
+          "name": "Radio Button Group",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/radio-button-group/"
+        },
+        {
+          "name": "Slider",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/slider/"
+        },
+        {
+          "name": "Text Input",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/text-input/"
+        },
+        {
+          "name": "Animation Target",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/animation-target/"
+        }
+      ]
+    },
+    {
+      "category": "Pixi Nodes",
+      "color": "visual",
+      "nodes": [
+        {
+          "name": "Pixi Cell Overlay",
+          "docs": "https://docsapp.xgenia.com/nodes/graphics/pixi/cell-overlay/"
+        },
+        {
+          "name": "Pixi Wheel",
+          "docs": "https://docsapp.xgenia.com/nodes/graphics/pixi/wheel/"
+        },
+        {
+          "name": "Pixi Stage",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-stage/"
+        },
+        {
+          "name": "Pixi Container",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-container/"
+        },
+        {
+          "name": "Pixi Sprite",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-sprite/"
+        },
+        {
+          "name": "Pixi Text",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-text/"
+        },
+        {
+          "name": "Pixi Graphics",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-graphics/"
+        },
+        {
+          "name": "Pixi Tiling Sprite",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-tiling-sprite/"
+        },
+        {
+          "name": "Pixi Particle Emitter",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-particle-emitter/"
+        },
+        {
+          "name": "Pixi Spine",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-spine/"
+        },
+        {
+          "name": "Pixi BitmapText",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-bitmap-text/"
+        },
+        {
+          "name": "Pixi AnimatedSprite",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-animated-sprite/"
+        },
+        {
+          "name": "Pixi HTMLText",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-html-text/"
+        },
+        {
+          "name": "Pixi NineSlicePlane",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-nine-slice-plane/"
+        },
+        {
+          "name": "Asset Preloader",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/asset-preloader/"
+        },
+        {
+          "name": "Pixi Debug Info",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-debug-info/"
+        },
+        {
+          "name": "Pixi Camera2D",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-camera2d/"
+        },
+        {
+          "name": "Pixi GSAP Physics",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-gsap-physics/"
+        },
+        {
+          "name": "Pixi GSAP Inertia",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-gsap-inertia/"
+        },
+        {
+          "name": "Pixi UI Scaler",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-nodes/pixi-uiscaler/"
+        },
+        {
+          "name": "Pixi Game Loop",
+          "docs": "https://docsapp.xgenia.com/nodes/pixi-gameloop/"
+        }
+      ]
+    },
+    {
+      "category": "Math",
+      "color": "data",
+      "nodes": [
+        {
+          "name": "Addition",
+          "docs": "https://docsapp.xgenia.com/nodes/math/addition/"
+        },
+        {
+          "name": "Subtraction",
+          "docs": "https://docsapp.xgenia.com/nodes/math/subtraction/"
+        },
+        {
+          "name": "Multiplication",
+          "docs": "https://docsapp.xgenia.com/nodes/math/multiplication/"
+        },
+        {
+          "name": "Division",
+          "docs": "https://docsapp.xgenia.com/nodes/math/division/"
+        },
+        {
+          "name": "Modulo",
+          "docs": "https://docsapp.xgenia.com/nodes/math/modulo/"
+        },
+        {
+          "name": "Round",
+          "docs": "https://docsapp.xgenia.com/nodes/math/round/"
+        },
+        {
+          "name": "Floor",
+          "docs": "https://docsapp.xgenia.com/nodes/math/floor/"
+        },
+        {
+          "name": "Ceil",
+          "docs": "https://docsapp.xgenia.com/nodes/math/ceil/"
+        },
+        {
+          "name": "Min",
+          "docs": "https://docsapp.xgenia.com/nodes/math/min/"
+        },
+        {
+          "name": "Max",
+          "docs": "https://docsapp.xgenia.com/nodes/math/max/"
+        },
+        {
+          "name": "Min Array",
+          "docs": "https://docsapp.xgenia.com/nodes/math/min-array/"
+        },
+        {
+          "name": "Max Array",
+          "docs": "https://docsapp.xgenia.com/nodes/math/max-array/"
+        },
+        {
+          "name": "Sum",
+          "docs": "https://docsapp.xgenia.com/nodes/math/sum/"
+        },
+        {
+          "name": "Equal",
+          "docs": "https://docsapp.xgenia.com/nodes/math/equal/"
+        },
+        {
+          "name": "Less Than",
+          "docs": "https://docsapp.xgenia.com/nodes/math/less-than/"
+        },
+        {
+          "name": "Less Than Or Equal",
+          "docs": "https://docsapp.xgenia.com/nodes/math/less-than-or-equal/"
+        },
+        {
+          "name": "TRNG",
+          "docs": "https://docsapp.xgenia.com/nodes/math/trng/"
+        },
+        {
+          "name": "TRNG Array",
+          "docs": "https://docsapp.xgenia.com/nodes/math/trng-array/"
+        },
+        {
+          "name": "ISAAC RNG",
+          "docs": "https://docsapp.xgenia.com/nodes/math/isaac-rng/"
+        },
+        {
+          "name": "ISAAC RNG Array",
+          "docs": "https://docsapp.xgenia.com/nodes/math/isaac-rng-array/"
+        },
+        {
+          "name": "SPF",
+          "docs": "https://docsapp.xgenia.com/nodes/math/spf/"
+        },
+        {
+          "name": "MFAG",
+          "docs": "https://docsapp.xgenia.com/nodes/math/mfag/"
+        },
+        {
+          "name": "Random UUID Generator",
+          "docs": "https://docsapp.xgenia.com/nodes/math/random-uuid-generator/"
+        },
+        {
+          "name": "Counter",
+          "docs": "https://docsapp.xgenia.com/nodes/math/counter/"
+        },
+        {
+          "name": "Number Remapper",
+          "docs": "https://docsapp.xgenia.com/nodes/math/number-remapper/"
+        },
+        {
+          "name": "Server Seed Generator",
+          "docs": "https://docsapp.xgenia.com/nodes/math/server-seed-generator/"
+        },
+        {
+          "name": "Calculate Roll",
+          "docs": "https://docsapp.xgenia.com/nodes/math/calculate-roll/"
+        },
+        {
+          "name": "Calculate PF Array Draw",
+          "docs": "https://docsapp.xgenia.com/nodes/math/calculate-pf-array-draw/"
+        },
+        {
+          "name": "Validate Outcome",
+          "docs": "https://docsapp.xgenia.com/nodes/math/validate-outcome/"
+        },
+        {
+          "name": "Verify Commitment",
+          "docs": "https://docsapp.xgenia.com/nodes/math/verify-commitment/"
+        },
+        {
+          "name": "Verify Fairness",
+          "docs": "https://docsapp.xgenia.com/nodes/math/verify-fairness/"
+        },
+        {
+          "name": "RTP Monitor",
+          "docs": "https://docsapp.xgenia.com/nodes/math/rtp-monitor/"
+        },
+        {
+          "name": "Hit Frequency Monitor",
+          "docs": "https://docsapp.xgenia.com/nodes/math/hit-frequency-monitor/"
+        },
+        {
+          "name": "Volatility Monitor",
+          "docs": "https://docsapp.xgenia.com/nodes/math/volatility-monitor/"
+        },
+        {
+          "name": "Check Keno Hits",
+          "docs": "https://docsapp.xgenia.com/nodes/math/check-keno-hits/"
+        },
+        {
+          "name": "Evaluate Keno Paytable",
+          "docs": "https://docsapp.xgenia.com/nodes/math/evaluate-keno-paytable/"
+        },
+        {
+          "name": "Auto Bet Strategy Evaluator",
+          "docs": "https://docsapp.xgenia.com/nodes/math/auto-bet-strategy-evaluator/"
+        }
+      ]
+    },
+    {
+      "category": "Machine Learning",
+      "color": "data",
+      "nodes": [
+        {
+          "name": "Auto ML Analyzer",
+          "docs": "https://docsapp.xgenia.com/nodes/ml/auto-ml-analyzer/"
+        },
+        {
+          "name": "Auto ML Trainer",
+          "docs": "https://docsapp.xgenia.com/nodes/ml/auto-ml-trainer/"
+        },
+        {
+          "name": "Auto ML Predictor",
+          "docs": "https://docsapp.xgenia.com/nodes/ml/auto-ml-predictor/"
+        },
+        {
+          "name": "Client Retention Analyzer",
+          "docs": "https://docsapp.xgenia.com/nodes/ml/client-retention-analyzer/"
+        },
+        {
+          "name": "Retention Action Engine",
+          "docs": "https://docsapp.xgenia.com/nodes/ml/retention-action-engine/"
+        }
+      ]
+    },
+    {
+      "category": "Slot Games",
+      "color": "logic",
+      "nodes": [
+        {
+          "name": "Cluster Pays",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/cluster-pays/"
+        },
+        {
+          "name": "Progressive Meter",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/progressive-meter/"
+        },
+        {
+          "name": "Multiplier Ladder",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/multiplier-ladder/"
+        },
+        {
+          "name": "Symbol Value Grid",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/symbol-value-grid/"
+        },
+        {
+          "name": "Coin Collector",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/coin-collector/"
+        },
+        {
+          "name": "Jackpot Tiers",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/jackpot-tiers/"
+        },
+        {
+          "name": "RGS Jackpot Pools",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/rgs-jackpot-pools/"
+        },
+        {
+          "name": "Bet Mode",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/bet-mode/"
+        },
+        {
+          "name": "Variant Selector",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/variant-selector/"
+        },
+        {
+          "name": "Sticky Symbols",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/sticky-symbols/"
+        },
+        {
+          "name": "Expand Symbols",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/expand-symbols/"
+        },
+        {
+          "name": "Locked Reels",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/locked-reels/"
+        },
+        {
+          "name": "Hold And Win Grid",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/hold-and-win-grid/"
+        },
+        {
+          "name": "Symbol Upgrade",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/symbol-upgrade/"
+        },
+        {
+          "name": "Feature Trigger",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/feature-trigger/"
+        },
+        {
+          "name": "Directional Cascade",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/directional-cascade/"
+        },
+        {
+          "name": "Wheel Spin",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/wheel-spin/"
+        },
+        {
+          "name": "Pick Bonus",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/pick-bonus/"
+        },
+        {
+          "name": "Paytable Modifier",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/paytable-modifier/"
+        },
+        {
+          "name": "Chapter Branch",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/chapter-branch/"
+        },
+        {
+          "name": "Paytable Rows",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/paytable-rows/"
+        },
+        {
+          "name": "Autoplay",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/autoplay/"
+        },
+        {
+          "name": "Win Rollup",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/win-rollup/"
+        },
+        {
+          "name": "Reel Stop Watcher",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/reel-stop-watcher/"
+        },
+        {
+          "name": "Column Spin Router",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/column-spin-router/"
+        },
+        {
+          "name": "Wide Grid Bridge",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/wide-grid-bridge/"
+        },
+        {
+          "name": "Audio Mixer",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/audio-mixer/"
+        },
+        {
+          "name": "Volume Ramp",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/volume-ramp/"
+        },
+        {
+          "name": "Reality Check",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/reality-check/"
+        },
+        {
+          "name": "Session Limits",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/session-limits/"
+        },
+        {
+          "name": "Jurisdiction Rules",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/jurisdiction-rules/"
+        },
+        {
+          "name": "Accessibility Settings",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/accessibility-settings/"
+        },
+        {
+          "name": "Screen Reader Announce",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/screen-reader-announce/"
+        },
+        {
+          "name": "Player Progress",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/player-progress/"
+        },
+        {
+          "name": "RGS Leaderboard",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/rgs-leaderboard/"
+        },
+        {
+          "name": "Telemetry Event",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/telemetry-event/"
+        },
+        {
+          "name": "Performance Budget",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/performance-budget/"
+        },
+        {
+          "name": "RGS Translations",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-features/rgs-translations/"
+        },
+        {
+          "name": "Slot Spin",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/slot-spin/"
+        },
+        {
+          "name": "Spin Calculate",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/spin-calculate/"
+        },
+        {
+          "name": "Spin Result",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/spin-result/"
+        },
+        {
+          "name": "Check Wins",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/check-wins/"
+        },
+        {
+          "name": "Calculate Winnings",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/calculate-winnings/"
+        },
+        {
+          "name": "Reel Ways Check Wins",
+          "docs": "https://docsapp.xgenia.com/nodes/math/reel-ways-check-wins/"
+        },
+        {
+          "name": "Reel Ways Calculate Winnings",
+          "docs": "https://docsapp.xgenia.com/nodes/math/reel-ways-calculate-winnings/"
+        },
+        {
+          "name": "Cascade The Reels",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/cascade-the-reels/"
+        },
+        {
+          "name": "Check Jackpot",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/check-jackpot/"
+        },
+        {
+          "name": "Weighted Reels",
+          "docs": "https://docsapp.xgenia.com/nodes/math/weighted-reels/"
+        },
+        {
+          "name": "Generate Reel Strips",
+          "docs": "https://docsapp.xgenia.com/nodes/data/generate-reel-strips/"
+        },
+        {
+          "name": "Reel Strips Generator",
+          "docs": "https://docsapp.xgenia.com/nodes/math/reel-strips-generator/"
+        },
+        {
+          "name": "Generate Symbol Weights",
+          "docs": "https://docsapp.xgenia.com/nodes/math/generate-symbol-weights/"
+        },
+        {
+          "name": "Get Paytable",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/get-paytable/"
+        },
+        {
+          "name": "Init Free Spins",
+          "docs": "https://docsapp.xgenia.com/nodes/math/init-free-spins/"
+        },
+        {
+          "name": "Calculate Free Spins States",
+          "docs": "https://docsapp.xgenia.com/nodes/math/calculate-free-spins-states/"
+        },
+        {
+          "name": "Slot Simulation",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/slot-simulation/"
+        },
+        {
+          "name": "Symbol Frequency Tracker",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/symbol-frequency-tracker/"
+        },
+        {
+          "name": "Volatility Estimator",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/volatility-estimator/"
+        },
+        {
+          "name": "Reel Controller",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/pixi-reel-controller/"
+        },
+        {
+          "name": "Reel Column",
+          "docs": "https://docsapp.xgenia.com/nodes/graphics/pixi/reel-column/"
+        },
+        {
+          "name": "Reel Cell",
+          "docs": "https://docsapp.xgenia.com/nodes/graphics/pixi/reel-cell/"
+        },
+        {
+          "name": "Render Paylines",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/render-paylines/"
+        },
+        {
+          "name": "Render Paylines (Pixi)",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/render-paylines-pixi/"
+        },
+        {
+          "name": "SlotMainEngine",
+          "docs": "https://docsapp.xgenia.com/nodes/slot-games/slot-main-engine/"
+        }
+      ]
+    },
+    {
+      "category": "Visual & Debug",
+      "color": "visual",
+      "nodes": [
+        {
+          "name": "Debug Panel",
+          "docs": "https://docsapp.xgenia.com/nodes/visual/debug-panel-visual/"
+        },
+        {
+          "name": "Dict Viewer",
+          "docs": "https://docsapp.xgenia.com/nodes/visual/object-viewer/"
+        },
+        {
+          "name": "Project Version Tag",
+          "docs": "https://docsapp.xgenia.com/nodes/visual/project-version-tag/"
+        },
+        {
+          "name": "Distribution Chart",
+          "docs": "https://docsapp.xgenia.com/nodes/visual/distribution-chart/"
+        },
+        {
+          "name": "Histogram Chart",
+          "docs": "https://docsapp.xgenia.com/nodes/visual/histogram-chart/"
+        },
+        {
+          "name": "Line Chart",
+          "docs": "https://docsapp.xgenia.com/nodes/visual/line-chart/"
+        },
+        {
+          "name": "Reel Visualizer",
+          "docs": "https://docsapp.xgenia.com/nodes/visual/reel-visualizer/"
+        }
+      ]
+    },
+    {
+      "category": "Cloud Functions",
+      "color": "connection",
+      "nodes": [
+        {
+          "name": "Request",
+          "docs": "https://docsapp.xgenia.com/nodes/cloud-functions/request/"
+        },
+        {
+          "name": "Response",
+          "docs": "https://docsapp.xgenia.com/nodes/cloud-functions/response/"
+        },
+        {
+          "name": "Aggregate Records",
+          "docs": "https://docsapp.xgenia.com/nodes/cloud-functions/cloud-data/aggregate-records/"
+        },
+        {
+          "name": "Aggregator",
+          "docs": "https://docsapp.xgenia.com/nodes/cloud-functions/aggregator/"
+        }
+      ]
+    },
+    {
+      "category": "Animation",
+      "color": "logic",
+      "nodes": [
+        {
+          "name": "Animation",
+          "docs": "https://docsapp.xgenia.com/nodes/animation/animation/"
+        }
+      ]
+    },
+    {
+      "category": "MCP",
+      "color": "connection",
+      "nodes": [
+        {
+          "name": "MCP Tool",
+          "docs": "https://docsapp.xgenia.com/nodes/mcp/mcp-tool/"
+        }
+      ]
+    },
+    {
+      "category": "Components",
+      "color": "logic",
+      "nodes": [
+        {
+          "name": "Component Inputs",
+          "docs": "https://docsapp.xgenia.com/nodes/components/component-inputs/"
+        },
+        {
+          "name": "Component Outputs",
+          "docs": "https://docsapp.xgenia.com/nodes/components/component-outputs/"
+        },
+        {
+          "name": "Component Instance",
+          "docs": "https://docsapp.xgenia.com/nodes/components/component-instance/"
+        }
+      ]
+    },
+    {
+      "category": "Data Management",
+      "color": "connection",
+      "nodes": [
+        {
+          "name": "Cloud File Node",
+          "docs": "https://docsapp.xgenia.com/nodes/data-management/cloud-file-node/"
+        },
+        {
+          "name": "REST Node",
+          "docs": "https://docsapp.xgenia.com/nodes/data-management/rest-node/"
+        }
+      ]
+    },
+    {
+      "category": "User Management",
+      "color": "data",
+      "nodes": [
+        {
+          "name": "User",
+          "docs": "https://docsapp.xgenia.com/nodes/user-management/user/"
+        },
+        {
+          "name": "Set User Properties",
+          "docs": "https://docsapp.xgenia.com/nodes/user-management/set-user-properties/"
+        }
+      ]
+    },
+    {
+      "category": "System",
+      "color": "custom",
+      "nodes": [
+        {
+          "name": "Run Tasks",
+          "docs": "https://docsapp.xgenia.com/nodes/system/run-tasks/"
+        },
+        {
+          "name": "Simple JavaScript",
+          "docs": "https://docsapp.xgenia.com/nodes/system/simple-javascript/"
+        },
+        {
+          "name": "State Manager",
+          "docs": "https://docsapp.xgenia.com/nodes/system/state-manager/"
+        }
+      ]
+    },
+    {
+      "category": "Variables",
+      "color": "data",
+      "nodes": [
+        {
+          "name": "Variable Base",
+          "docs": "https://docsapp.xgenia.com/nodes/variables/variable-base/"
+        },
+        {
+          "name": "Boolean Variable",
+          "docs": "https://docsapp.xgenia.com/nodes/variables/boolean-variable/"
+        },
+        {
+          "name": "Number Variable",
+          "docs": "https://docsapp.xgenia.com/nodes/variables/number-variable/"
+        },
+        {
+          "name": "String Variable",
+          "docs": "https://docsapp.xgenia.com/nodes/variables/string-variable/"
+        }
+      ]
+    },
+    {
+      "category": "Navigation & Popups",
+      "color": "logic",
+      "nodes": [
+        {
+          "name": "Page Router",
+          "docs": "https://docsapp.xgenia.com/nodes/navigation/page-router/"
+        },
+        {
+          "name": "Navigate",
+          "docs": "https://docsapp.xgenia.com/nodes/navigation/navigate/"
+        },
+        {
+          "name": "Page Inputs",
+          "docs": "https://docsapp.xgenia.com/nodes/navigation/page-inputs/"
+        },
+        {
+          "name": "External Link",
+          "docs": "https://docsapp.xgenia.com/nodes/navigation/external-link/"
+        },
+        {
+          "name": "Navigate To Path",
+          "docs": "https://docsapp.xgenia.com/nodes/navigation/navigate-to-path/"
+        },
+        {
+          "name": "Page",
+          "docs": "https://docsapp.xgenia.com/nodes/navigation/page/"
+        },
+        {
+          "name": "Component Stack",
+          "docs": "https://docsapp.xgenia.com/nodes/component-stack/component-stack-node/"
+        },
+        {
+          "name": "Push Component To Stack",
+          "docs": "https://docsapp.xgenia.com/nodes/component-stack/push-component/"
+        },
+        {
+          "name": "Pop Component Stack",
+          "docs": "https://docsapp.xgenia.com/nodes/component-stack/pop-component/"
+        },
+        {
+          "name": "Show Popup",
+          "docs": "https://docsapp.xgenia.com/nodes/popups/show-popup/"
+        },
+        {
+          "name": "Close Popup",
+          "docs": "https://docsapp.xgenia.com/nodes/popups/close-popup/"
+        }
+      ]
+    },
+    {
+      "category": "Logic & Utilities",
+      "color": "logic",
+      "nodes": [
+        {
+          "name": "States",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/logic/states/"
+        },
+        {
+          "name": "Value Changed",
+          "docs": "https://docsapp.xgenia.com/nodes/logic/value-changed/"
+        },
+        {
+          "name": "Languages Dictionary",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/localization/languages-dictionary/"
+        },
+        {
+          "name": "Delay",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/delay/"
+        },
+        {
+          "name": "Color Blend",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/color-blend/"
+        },
+        {
+          "name": "Convert to String",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/convert-to-string/"
+        },
+        {
+          "name": "Convert Inputs into Record",
+          "docs": "https://docsapp.xgenia.com/nodes/data/convert-inputs-into-record/"
+        },
+        {
+          "name": "Convert Record into Outputs",
+          "docs": "https://docsapp.xgenia.com/nodes/data/convert-record-into-outputs/"
+        },
+        {
+          "name": "App Loader",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/loader/"
+        },
+        {
+          "name": "Drag",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/drag/"
+        },
+        {
+          "name": "Animate To Value",
+          "docs": "https://docsapp.xgenia.com/nodes/logic/animate-to-value/"
+        },
+        {
+          "name": "Input Action",
+          "docs": "https://docsapp.xgenia.com/nodes/logic/input-action/"
+        },
+        {
+          "name": "Sound",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/sound/"
+        },
+        {
+          "name": "Timestamp",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/timestamp/"
+        },
+        {
+          "name": "Advanced Timer",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/advanced-timer/"
+        },
+        {
+          "name": "Boolean To String",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/boolean-to-string/"
+        },
+        {
+          "name": "Switch",
+          "docs": "https://docsapp.xgenia.com/nodes/logic/switch/"
+        },
+        {
+          "name": "And",
+          "docs": "https://docsapp.xgenia.com/nodes/logic/and/"
+        },
+        {
+          "name": "Or",
+          "docs": "https://docsapp.xgenia.com/nodes/logic/or/"
+        },
+        {
+          "name": "If",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/logic/if/"
+        },
+        {
+          "name": "Condition",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/logic/condition/"
+        },
+        {
+          "name": "Inverter",
+          "docs": "https://docsapp.xgenia.com/nodes/logic/inverter/"
+        },
+        {
+          "name": "Loop",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/loop/"
+        },
+        {
+          "name": "Array State Manager",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/logic/arraystatemanager/"
+        },
+        {
+          "name": "Convert Keys to Ports",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/logic/convert-dict-keys-to-ports/"
+        },
+        {
+          "name": "Send Event",
+          "docs": "https://docsapp.xgenia.com/nodes/events/send-event/"
+        },
+        {
+          "name": "Receive Event",
+          "docs": "https://docsapp.xgenia.com/nodes/events/receive-event/"
+        },
+        {
+          "name": "Signal Passthrough",
+          "docs": "https://docsapp.xgenia.com/nodes/events/signal-passthrough/"
+        },
+        {
+          "name": "Boolean To Signal",
+          "docs": "https://docsapp.xgenia.com/nodes/events/boolean-to-signal/"
+        },
+        {
+          "name": "Substring",
+          "docs": "https://docsapp.xgenia.com/nodes/string-manipulation/substring/"
+        },
+        {
+          "name": "String Mapper",
+          "docs": "https://docsapp.xgenia.com/nodes/string-manipulation/string-mapper/"
+        },
+        {
+          "name": "String Format",
+          "docs": "https://docsapp.xgenia.com/nodes/string-manipulation/string-format/"
+        },
+        {
+          "name": "Date To String",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/date-to-string/"
+        },
+        {
+          "name": "Unique Id",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/unique-id/"
+        },
+        {
+          "name": "Open File Picker",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/open-file-picker/"
+        },
+        {
+          "name": "Screen Resolution",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/screen-resolution/"
+        },
+        {
+          "name": "Import from JSON",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/system/import-from-json/"
+        },
+        {
+          "name": "Write to JSON",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/system/write-to-json/"
+        },
+        {
+          "name": "String",
+          "docs": "https://docsapp.xgenia.com/nodes/data/string/"
+        },
+        {
+          "name": "Boolean",
+          "docs": "https://docsapp.xgenia.com/nodes/data/boolean/"
+        },
+        {
+          "name": "Color",
+          "docs": "https://docsapp.xgenia.com/nodes/data/color/"
+        },
+        {
+          "name": "Number",
+          "docs": "https://docsapp.xgenia.com/nodes/data/number/"
+        }
+      ]
+    },
+    {
+      "category": "Component Utilities",
+      "color": "logic",
+      "nodes": [
+        {
+          "name": "Component Children",
+          "docs": "https://docsapp.xgenia.com/nodes/component-utilities/component-children/"
+        },
+        {
+          "name": "Component Object",
+          "docs": "https://docsapp.xgenia.com/nodes/component-utilities/component-object/"
+        },
+        {
+          "name": "Parent Component Object",
+          "docs": "https://docsapp.xgenia.com/nodes/component-utilities/parent-component-object/"
+        },
+        {
+          "name": "Set Component Object Properties",
+          "docs": "https://docsapp.xgenia.com/nodes/component-utilities/set-component-object-properties/"
+        },
+        {
+          "name": "Set Parent Component Object Properties",
+          "docs": "https://docsapp.xgenia.com/nodes/component-utilities/set-parent-component-object-properties/"
+        }
+      ]
+    },
+    {
+      "category": "Read & Write Data",
+      "color": "data",
+      "nodes": [
+        {
+          "name": "Repeater",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/repeater/"
+        },
+        {
+          "name": "Repeater Item",
+          "docs": "https://docsapp.xgenia.com/nodes/ui-controls/repeater-item/"
+        },
+        {
+          "name": "Object",
+          "docs": "https://docsapp.xgenia.com/nodes/data/object/object-node/"
+        },
+        {
+          "name": "Set Object Properties",
+          "docs": "https://docsapp.xgenia.com/nodes/data/object/set-object-properties/"
+        },
+        {
+          "name": "Create New Object",
+          "docs": "https://docsapp.xgenia.com/nodes/data/object/create-new-object/"
+        },
+        {
+          "name": "Set Variable",
+          "docs": "https://docsapp.xgenia.com/nodes/data/variable/set-variable/"
+        },
+        {
+          "name": "Variable",
+          "docs": "https://docsapp.xgenia.com/nodes/data/variable/variable-node/"
+        },
+        {
+          "name": "Show Value",
+          "docs": "https://docsapp.xgenia.com/nodes/data/show-value/"
+        },
+        {
+          "name": "Array",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/array-node/"
+        },
+        {
+          "name": "Create New Array",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/create-new-array/"
+        },
+        {
+          "name": "Remove Object From Array",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/remove-from-array/"
+        },
+        {
+          "name": "Clear Array",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/clear-array/"
+        },
+        {
+          "name": "Insert Object Into Array",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/insert-into-array/"
+        },
+        {
+          "name": "Array Filter",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/array-filter/"
+        },
+        {
+          "name": "Array Map",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/array-map/"
+        },
+        {
+          "name": "Static Array",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/static-array/"
+        },
+        {
+          "name": "Array Concatenate",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/array-concatenate/"
+        },
+        {
+          "name": "Array Fill",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/array-fill/"
+        },
+        {
+          "name": "Array Sort",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/array-sort/"
+        },
+        {
+          "name": "Copy Array",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/copy-array-node/"
+        },
+        {
+          "name": "Extract Values",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/extract-values/"
+        },
+        {
+          "name": "Get Array Item",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/get-array-item/"
+        },
+        {
+          "name": "Array Iterator",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/iterator/"
+        },
+        {
+          "name": "Modify Object In Array",
+          "docs": "https://docsapp.xgenia.com/nodes/data/array/modify-object-in-array/"
+        },
+        {
+          "name": "Record",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/record/"
+        },
+        {
+          "name": "Create New Record",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/create-new-record/"
+        },
+        {
+          "name": "Filter Records",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/filter-records/"
+        },
+        {
+          "name": "Set Record Properties",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/set-record-properties/"
+        },
+        {
+          "name": "Query Records",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/query-records/"
+        },
+        {
+          "name": "Delete Record",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/delete-record/"
+        },
+        {
+          "name": "Add Record Relation",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/add-record-relation/"
+        },
+        {
+          "name": "Remove Record Relation",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/remove-record-relation/"
+        },
+        {
+          "name": "Cloud File",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/cloud-file/"
+        },
+        {
+          "name": "Upload File",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/upload-file/"
+        },
+        {
+          "name": "Cloud Function",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/cloud-function/"
+        },
+        {
+          "name": "Config",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/config/"
+        },
+        {
+          "name": "Create New Player",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/create-new-player/"
+        },
+        {
+          "name": "Update Player",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/update-player/"
+        },
+        {
+          "name": "Get Player",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/get-player/"
+        },
+        {
+          "name": "Get Balance by Player ID",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/get-balance-by-player-id/"
+        },
+        {
+          "name": "Get Player ID by Name",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/get-player-id-by-name/"
+        },
+        {
+          "name": "Save Game Session",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/save-game-session/"
+        },
+        {
+          "name": "Load Game Session",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/load-game-session/"
+        },
+        {
+          "name": "List Game Sessions",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/list-game-sessions/"
+        },
+        {
+          "name": "Deposit Balance",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/deposit-balance/"
+        },
+        {
+          "name": "Withdraw Balance",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/withdraw-balance/"
+        },
+        {
+          "name": "Create Deposit",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/create-deposit/"
+        },
+        {
+          "name": "Create Deposit (Stripe)",
+          "docs": "https://docsapp.xgenia.com/nodes/data/cloud-data/create-deposit-stripe/"
+        },
+        {
+          "name": "Log In",
+          "docs": "https://docsapp.xgenia.com/nodes/data/user/log-in/"
+        },
+        {
+          "name": "Log Out",
+          "docs": "https://docsapp.xgenia.com/nodes/data/user/log-out/"
+        },
+        {
+          "name": "Sign Up",
+          "docs": "https://docsapp.xgenia.com/nodes/data/user/sign-up/"
+        },
+        {
+          "name": "Send Email Verification",
+          "docs": "https://docsapp.xgenia.com/nodes/data/user/send-email-verification/"
+        },
+        {
+          "name": "Verify Email",
+          "docs": "https://docsapp.xgenia.com/nodes/data/user/verify-email/"
+        },
+        {
+          "name": "Request Password Reset",
+          "docs": "https://docsapp.xgenia.com/nodes/data/user/request-password-reset/"
+        },
+        {
+          "name": "Reset Password",
+          "docs": "https://docsapp.xgenia.com/nodes/data/user/reset-password/"
+        },
+        {
+          "name": "REST",
+          "docs": "https://docsapp.xgenia.com/nodes/data/rest/"
+        }
+      ]
+    },
+    {
+      "category": "Custom Code",
+      "color": "custom",
+      "nodes": [
+        {
+          "name": "Expression",
+          "docs": "https://docsapp.xgenia.com/nodes/math/expression/"
+        },
+        {
+          "name": "Function",
+          "docs": "https://docsapp.xgenia.com/nodes/javascript/function/"
+        },
+        {
+          "name": "Script",
+          "docs": "https://docsapp.xgenia.com/nodes/javascript/script/"
+        },
+        {
+          "name": "CSS Definition",
+          "docs": "https://docsapp.xgenia.com/nodes/utilities/css-definition/"
+        }
+      ]
+    }
+  ]
+}
