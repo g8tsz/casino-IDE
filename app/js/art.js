@@ -19,7 +19,7 @@ const picked = new Set()
 
 export async function render(el) {
   el.append(h("h2", "Art"), h("div.sub", "Generate game art with ChatGPT's image model while you work: symbols, backgrounds, logos, characters. Each image is its own file in the game folder."))
-  if (!app.game) return el.append(h("div.muted", "Pick a game at the top first."))
+  if (!app.game) return el.append(h("div.muted", "Open a project in the sidebar first."))
   const dirOf = () => s.where === "art" ? `${app.game}/art/generated` : `${app.info?.frontend || app.game + "/frontend"}/assets/generated`
   if (!app.state.images) el.append(h("div.banner.warn", { style: { marginBottom: "12px" } }, h("div", h("b", "Connect ChatGPT first"), "Image generation uses your OpenAI API key."), h("div.grow"), h("button.btn", { onclick: () => go("settings") }, "Open Settings")))
 

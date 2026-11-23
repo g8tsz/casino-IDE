@@ -58,7 +58,7 @@ async function drawTree() {
   treeEl.append(root)
   // With no game picked there is nothing to browse: the games folder itself is not listed.
   if (app.game) await drawDir(root, app.game, 0)
-  else root.append(h("div.hit.faint", "Pick or add a game to see its files."))
+  else root.append(h("div.hit.faint", "Open a project to see its files."))
 }
 
 function drawTabs() {

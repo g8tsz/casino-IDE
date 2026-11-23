@@ -182,7 +182,7 @@ function saveRow(getBuffer, getName) {
       const r = await api.post("/sound/save", { dir, name: getName(), wavBase64: wavBase64(buf), format: fmt.value, quality: 3 })
       toast(`Saved ${r.path} (${(r.bytes / 1024).toFixed(1)} KB)` + (r.note ? ". " + r.note : "")); refreshGame()
     } catch (e) { toast(e.message) }
-  } }, "Save to game"), fmt, h("span.muted", dir ? "into " + dir : "Pick a game with a frontend to save."))
+  } }, "Save to game"), fmt, h("span.muted", dir ? "into " + dir : "Open a project that has a frontend to save."))
 }
 function fx(body) {
   const canvas = h("canvas.wave")
@@ -239,7 +239,7 @@ function loopView(body) {
 }
 async function lib(body) {
   const dir = app.info?.sfxDir
-  if (!dir) return body.append(h("div.muted", app.game ? "This game has no sound folder yet. Save a sound and one is made." : "Pick a game at the top first."))
+  if (!dir) return body.append(h("div.muted", app.game ? "This game has no sound folder yet. Save a sound and one is made." : "Open a project in the sidebar first."))
   const items = (await api.get("/fs/list", { path: dir })).filter(i => /\.(ogg|wav|mp3)$/i.test(i.name))
   const t = h("table", h("tr", h("th", "File"), h("th", "")))
   for (const it of items) t.append(h("tr", h("td", it.name), h("td", h("audio", { controls: true, preload: "none", src: api.rawUrl(it.path), style: { height: "28px" } }))))

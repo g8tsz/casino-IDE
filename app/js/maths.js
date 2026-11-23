@@ -12,7 +12,7 @@ const TABS = [["overview", "Overview", "Run it, see if it can go live"], ["stake
 
 export async function render(el) {
   el.classList.add("flush")
-  if (!app.game) { el.classList.remove("flush"); el.append(h("h2", "Maths"), h("div.sub", "Pick a game at the top first.")); return }
+  if (!app.game) { el.classList.remove("flush"); el.append(h("h2", "Maths"), h("div.sub", "Open a project in the sidebar first.")); return }
   side = h("div.side"); pane = h("div.pane")
   el.append(h("div.split", side, pane))
   await load()

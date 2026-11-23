@@ -135,7 +135,7 @@ termIn.onkeydown = async e => {
 // ---------- dialogs ----------
 function addGameDialog() {
   const name = h("input", { type: "text", placeholder: "folder name, for example moon-miner", style: { width: "100%" } }), err = h("div.bad")
-  const add = async () => { try { await api.post("/games/add", { id: name.value.trim() }); closeModal(); await reloadGames(name.value.trim()) } catch (e) { err.textContent = e.message } }
+  const add = async () => { if (!name.value.trim()) { err.textContent = "Type the folder name first."; return } try { await api.post("/games/add", { id: name.value.trim() }); closeModal(); await reloadGames(name.value.trim()) } catch (e) { err.textContent = e.message } }
   name.onkeydown = e => { if (e.key === "Enter") add() }
   modal([h("h2", "Add an existing game"), h("p.muted", `Type the name of a game folder inside ${app.state.workspace}. Only games you add or create show up as projects.`), name, err,
     h("div.row", { style: { justifyContent: "flex-end", marginTop: "10px" } }, h("button.btn", { onclick: closeModal }, "Close"), h("button.btn.primary", { onclick: add }, "Add"))])
@@ -156,6 +156,7 @@ export function newGameDialog() {
       h("button.btn.primary", { onclick: async () => {
         try {
           const body = Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value.trim()]))
+          if (!body.folder) { err.textContent = "Give the game a folder name, for example moon-miner."; return }
           const { id } = await api.post("/newgame", body)
           closeModal()
           const code = await watchJob(id, "New game: " + body.folder)
