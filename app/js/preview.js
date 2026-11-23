@@ -5,9 +5,13 @@ import * as api from "./api.js"
 import { h, clear, toast, num, mb, ago } from "./ui.js"
 import { app, watchJob } from "./main.js"
 import { CURRENCIES, LANGUAGES, example } from "./currencies.js"
+import { DEVICES } from "./devices.js"
 
 const SIZES = [["Desktop", 1200, 675, "desktop"], ["Laptop", 1024, 576, "desktop"], ["Popout S", 400, 225, "desktop"], ["Popout L", 800, 450, "desktop"],
-  ["Mobile L", 425, 812, "mobile"], ["Mobile M", 375, 667, "mobile"], ["Mobile S", 320, 568, "mobile"]]
+  ["Mobile L", 425, 812, "mobile"], ["Mobile M", 375, 667, "mobile"], ["Mobile S", 320, 568, "mobile"],
+  // Popular phones and tablets (the audit plays at all of them).
+  ...DEVICES.filter(d => d.mobile && !(d.w === 320 && d.h === 568)).map(d => [d.label, d.w, d.h, "mobile"])]
+const REVIEW_SIZES = 7
 const st = { size: 0, social: false, lang: "en", currency: "USD", badRgs: false, replay: null, bet: "1.00", mode: "float", game: "" }
 let win = null, stage = null, session = null, info = null, url = ""
 
@@ -113,7 +117,14 @@ const MENUS = {
       h("label.row", { title: "Launch with rgs_url=example.com: the game must show a clear error" }, h("input", { type: "checkbox", checked: st.badRgs, onchange: e => { st.badRgs = e.target.checked; launch() } }), "Launch with a bad rgs_url"),
       h("div.row", h("button.btn.small", { onclick: () => { closeMenu(); launch() } }, "New session"), h("button.btn.small", { title: "Needed after publishing new math", onclick: () => { closeMenu(); restart() } }, "Restart game server")))
   },
-  Screen: pop => { SIZES.forEach(([label, w, ht], i) => pop.append(item(`${label} (${w}×${ht})`, "", () => { st.size = i; launch() }, i === st.size))) },
+  Screen: pop => {
+    pop.append(h("div.faint", { style: { padding: "4px 10px", fontSize: "11px" } }, "Stake's review sizes"))
+    SIZES.forEach(([label, w, ht], i) => {
+      if (i === REVIEW_SIZES) pop.append(h("div.faint", { style: { padding: "8px 10px 4px", fontSize: "11px" } }, "Popular phones and tablets"))
+      pop.append(item(`${label} (${w}×${ht})`, "", () => { st.size = i; launch() }, i === st.size))
+    })
+    pop.style.maxHeight = "70vh"; pop.style.overflow = "auto"
+  },
   Replay: pop => {
     const modes = info?.modes || []
     const modeSel = h("select", { style: { width: "100%" } }, h("option", { value: "" }, "Select a game mode"), modes.map(m => h("option", { value: m.name, selected: st.replay?.mode === m.name }, `${m.name}  (${m.cost}x)`)))

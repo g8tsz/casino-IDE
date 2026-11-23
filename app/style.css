@@ -284,3 +284,69 @@ body.dragging { user-select: none; } body.dragging iframe { pointer-events: none
 /* wiki */
 .wikibody { max-width: 760px; line-height: 1.6; } .wikibody a { color: var(--blue); text-decoration: none; } .wikibody a:hover { text-decoration: underline; }
 .wikibody a.deadlink { color: var(--warn); border-bottom: 1px dashed var(--warn); }
+
+/* Build: layers one step at a time */
+.buildsteps { width: 190px; flex: none; border-right: 1px solid var(--line); overflow: auto; padding: 10px 8px; display: flex; flex-direction: column; gap: 3px; }
+.buildstep { display: flex; gap: 9px; align-items: center; text-align: left; border: 1px solid transparent; background: none; color: var(--text); border-radius: var(--r); padding: 7px 8px; cursor: pointer; }
+.buildstep:hover { background: var(--raise); }
+.buildstep.on { border-color: var(--line2); background: var(--raise); }
+.buildstep .n { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
+.buildstep.done .n { background: var(--ok); border-color: var(--ok); color: #0b1a10; font-weight: 700; }
+.buildstep b { display: block; font-size: 13px; } .buildstep small { display: block; color: var(--faint); font-size: 11px; }
+.buildbody { flex: 1; min-width: 0; overflow: auto; padding: 18px 22px; }
+.buildpv { width: 380px; flex: none; border-left: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.buildpv .seg button { padding: 3px 7px; font-size: 11px; }
+.pvholder { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0a0b0e; border-radius: 6px; }
+.buildmeter { font-size: 12px; display: flex; gap: 6px; align-items: baseline; }
+.slots { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.dropzone { width: 168px; min-height: 118px; border: 1px dashed var(--line2); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-align: center; background: var(--panel); }
+.dropzone:hover, .dropzone.over { border-color: var(--blue); background: var(--raise); }
+.dropzone.has { border-style: solid; }
+.dropzone.busy { opacity: .5; pointer-events: none; }
+.dropzone img { max-width: 100%; max-height: 64px; object-fit: contain; border-radius: 4px; background: repeating-conic-gradient(#2a2e36 0 25%, #1d2027 0 50%) 0 0/12px 12px; }
+.dropzone .dzicon { font-size: 22px; color: var(--faint); }
+.dropzone .dzlabel b { display: block; font-size: 12px; } .dropzone .dzlabel small { display: block; color: var(--faint); font-size: 11px; word-break: break-all; }
+.symtable .dropzone { width: 120px; min-height: 90px; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 16px; margin: 6px 0; }
+.bfield { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.bfield input[type=color] { width: 48px; height: 28px; padding: 2px; }
+
+/* Design: presets */
+.dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.dcard { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; background: var(--panel); cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.dcard:hover { border-color: var(--line2); }
+.dcard.on { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.dcard details { font-size: 12px; color: var(--muted); } .dcard details p { margin: 4px 0; }
+.bonusrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel); }
+.bonusrow > div:first-child { flex: 1 1 260px; min-width: 0; }
+
+/* AI spend */
+.tile.warn .v { color: var(--warn); }
+.spendbar { position: relative; height: 8px; margin: 12px 0; background: var(--panel2, rgba(255,255,255,.06)); border-radius: 4px; }
+.spendbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.spendbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .6; }
+.spendchart { display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1px solid var(--line); }
+.spendchart .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; min-width: 4px; }
+.spendchart .col:hover { background: rgba(255,255,255,.04); }
+.spendchart i { display: block; width: 100%; }
+.spendchart i.c, .key.c { background: var(--blue); } .spendchart i.o, .key.o { background: var(--ok); }
+.spendticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint, var(--muted)); margin-top: 3px; }
+.key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; }
+.sharebar { display: inline-block; width: 70px; height: 6px; background: rgba(255,255,255,.07); border-radius: 3px; vertical-align: middle; }
+.sharebar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; }
+ul.tips { margin: 4px 0; padding-left: 18px; color: var(--muted); } ul.tips li { margin: 3px 0; }
+span.chip { display: inline-flex; gap: 4px; align-items: center; border: 1px solid var(--line2); border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-left: 8px; }
+.buildwrap { flex: 1; min-width: 0; height: 100%; container-type: inline-size; }
+.buildinner { display: flex; height: 100%; }
+/* Narrow (chat open, small window): steps become numbers, preview gets smaller, then moves under the settings. */
+@container (max-width: 980px) {
+  .buildsteps { width: 52px; padding: 10px 6px; } .buildstep > span:not(.n) { display: none; } .buildstep { justify-content: center; padding: 7px 0; }
+  .buildpv { width: 280px; }
+}
+@container (max-width: 700px) {
+  .buildinner { flex-wrap: wrap; overflow: auto; align-content: flex-start; }
+  .buildsteps { height: auto; }
+  .buildbody { flex: 1 1 calc(100% - 60px); overflow: visible; padding: 14px; }
+  .buildpv { width: 100%; height: 520px; border-left: 0; border-top: 1px solid var(--line); }
+}
+.seg.periods { margin: 8px 0 4px; flex-wrap: wrap; } .seg.periods button { white-space: nowrap; }

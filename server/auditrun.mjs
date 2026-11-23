@@ -10,8 +10,11 @@ import * as ws from "./workspace.mjs"
 import * as settings from "./settings.mjs"
 import * as proxy from "./rgsproxy.mjs"
 import * as auditor from "./audit.mjs"
+import { DEVICES } from "../app/js/devices.js"
 
-const RESTRICTED = /\b(bet|bets|betting|buy|bought|bonus buy|cash|credit|deposit|gamble|money|paid|pay|pays|paytable|purchase|stake|wager|withdraw|total bet)\b/gi
+// Engine's restricted phrases for social mode, longest first so "bonus buy" wins over "buy".
+const RESTRICTED = new RegExp("\\b(" + auditor.SOCIAL_SWAPS.map(([w]) => w).filter(w => !w.includes("/")).sort((a, b) => b.length - a.length)
+  .map(w => w.replace(/'/g, ".").replace(/ /g, "\\s+")).join("|") + ")\\b", "gi")
 const ERRORISH = /error|unable|failed|cannot|can't|could not|connection|connect|invalid|try again|unavailable|something went wrong/i
 
 function electronCommand(jobFile) {
@@ -75,6 +78,8 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
     small: await session("normal"), large: await session("normal"), mobile: await session("normal"),
     social: await session("normal", { social: true }),
   }
+  // Every popular phone, tablet and popout size: one session each.
+  for (const d of DEVICES) S["dev:" + d.id] = await session("normal")
   if (notes.autoplay) S.autoplay = await session("normal")
   if (notes.bonus) S.bonus = await session("normal")
   const visits = [
@@ -88,6 +93,9 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
     { name: "mobile", url: url(S.mobile, { device: "mobile" }), width: 425, height: 812, mobile: true, actions: [{ type: "wait", ms: 6000 }, { type: "click" }, { type: "wait", ms: 1500 }, { type: "shot", name: "mobile-425x812" }, { type: "probe", name: "page" }] },
     { name: "social", url: url(S.social), width: 1024, height: 576, actions: [{ type: "wait", ms: 6000 }, { type: "click" }, { type: "wait", ms: 1500 }, { type: "shot", name: "social-mode" }, { type: "probe", name: "page" }] },
   ].filter(Boolean)
+  // Phones load slower than the desktop and a splash can still be playing at the first tap: without driver notes, a second tap.
+  for (const d of DEVICES) visits.push({ name: "dev:" + d.id, url: url(S["dev:" + d.id], d.mobile ? { device: "mobile" } : {}), width: d.w, height: d.h, mobile: !!d.mobile, ios: !!d.ios, dpr: d.dpr,
+    actions: [...intro, { type: "wait", ms: 3000 }, ...(notes.intro ? [] : [{ type: "click" }, { type: "wait", ms: 2000 }]), { type: "shot", name: "size-" + d.id }, { type: "layout", name: "layout" }] })
   // One press of autoplay, and one press of the bonus button: neither may place a bet.
   if (notes.autoplay) visits.push({ name: "autoplay", url: url(S.autoplay), width: 1024, height: 576, actions: [...intro, act(notes.autoplay, "press"), { type: "wait", ms: 4000 }, { type: "shot", name: "autoplay-one-press" }] })
   if (notes.bonus) visits.push({ name: "bonus", url: url(S.bonus), width: 1024, height: 576, actions: [...intro, act(notes.bonus, "press"), { type: "wait", ms: 4000 }, { type: "shot", name: "bonus-one-press" }] })
@@ -106,7 +114,7 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
     let err = ""
     child.stdout.on("data", d => { const all = [...String(d).matchAll(/AUDIT_VISIT (\d+)\/(\d+)/g)]; const m = all[all.length - 1]; if (m) onProgress(`Played ${m[1]} of ${m[2]} checks`) })
     child.stderr.on("data", d => { err += d })
-    const timer = setTimeout(() => child.kill(), 6 * 60_000)
+    const timer = setTimeout(() => child.kill(), 15 * 60_000)
     child.on("error", reject)
     child.on("close", code => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error("The game runner stopped early. " + err.slice(-300))) })
   })
@@ -172,11 +180,42 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
   addShots("193", [shot("laptop-1024x576")], "Screenshot taken at 1024x576 after two bets.")
   addShots("195", [shot("popout-s-400x225"), shot("popout-l-800x450")], "Screenshots taken at 400x225 and 800x450.")
   addShots("194", [shot("mobile-425x812")], "Screenshot taken at 425x812 with a phone browser identity.")
+  // Every phone, tablet and popout size: cut-off controls and numbers, overlaps, tiny text, small tap targets,
+  // a stretched canvas, scrolling, and the same controls on every size.
+  {
+    const rows = DEVICES.map(d => ({ d, p: V["dev:" + d.id]?.probes.layout })).filter(x => x.p)
+    if (rows.length) {
+      const KIND = { cut: "cut off at the edge", clipped: "cut short inside its box", overlap: "controls on top of each other", tiny: "text under 9px", tap: "tap target under 24px", stretched: "canvas stretched" }
+      const bad = [], detail = []
+      for (const { d, p } of rows) {
+        const list = p.issues.filter(i => d.mobile || i.kind !== "tap")
+        if (p.scroll) list.unshift({ kind: "scroll", label: "the page scrolls" })
+        if (list.length) {
+          bad.push(d)
+          const byKind = {}
+          for (const i of list) (byKind[i.kind] ||= []).push(i.label + (i.what === "number" ? " (number)" : ""))
+          detail.push(`${d.label} ${d.w}x${d.h}: ` + Object.entries(byKind).map(([k, v]) => `${KIND[k] || k}: ${[...new Set(v)].slice(0, 4).join(", ")}`).join("; "))
+        }
+      }
+      // The same controls everywhere: a control the player has on one phone must not vanish on another.
+      const phones = rows.filter(x => x.d.mobile && x.p.controls.length)
+      const all = new Set(phones.flatMap(x => x.p.controls)), missing = []
+      for (const x of phones) { const gone = [...all].filter(c => !x.p.controls.includes(c)); if (gone.length && gone.length < all.size) missing.push(`${x.d.label}: no ${gone.slice(0, 4).join(", ")}`) }
+      const numbers = detail.some(t => t.includes("(number)"))
+      const canvasOnly = rows.every(x => !x.p.controls.length && x.p.canvases.length)
+      set("phones", bad.length || missing.length ? "FAIL" : canvasOnly ? "NEEDS A HUMAN" : "PASS",
+        (bad.length ? `Ran it at ${rows.length} sizes; problems on ${bad.length}${numbers ? ", numbers included" : ""}. ` + detail.slice(0, 8).join(" | ") : `Ran it at ${rows.length} sizes (${rows.filter(x => x.d.mobile).length} phones and tablets with touch): nothing cut off, no overlaps, no tiny text, no stretched canvas, no scrolling.`)
+          + (missing.length ? " Controls missing on some sizes: " + missing.slice(0, 5).join("; ") + "." : "")
+          + (canvasOnly ? " The game draws everything on a canvas, so text inside it cannot be measured: look at the screenshots." : ""),
+        bad.length || missing.length ? "Size the game from the window (not a fixed design size), keep every control and number inside the safe area at the smallest phone (320x568) and sideways, and use one layout rule for all sizes. Open Preview → Screen to look at each size." : "",
+        rows.map(x => shot("size-" + x.d.id)))
+    }
+  }
   // Social mode: words in the page's HTML text (text drawn on the canvas cannot be read).
   const socialText = V.social?.probes.page?.text || ""
   const words = [...new Set([...socialText.matchAll(RESTRICTED)].map(m => m[1].toUpperCase()))]
   const it77 = report.items.find(i => i.id === "77")
-  if (words.length) set("77", "FAIL", `Ran it with social=true: the page still shows ${words.join(", ")}.`, "Route these labels through the social wording switch.", [shot("social-mode")])
+  if (words.length) set("77", "FAIL", `Ran it with social=true: the page still shows ${words.map(w => auditor.swapFor(w) ? `${w} (use "${auditor.swapFor(w)}")` : w).join(", ")}.`, "Route these labels through the social wording switch.", [shot("social-mode")])
   else if (it77 && it77.verdict !== "FAIL") { it77.shots = [shot("social-mode")].filter(Boolean); it77.ran = true; it77.found += " Ran it with social=true: no restricted word in the page's HTML text (canvas text is in the screenshot)." }
   // Autoplay and bonus: one press must not bet (needs their positions in the driver notes).
   for (const [key, id, what] of [["autoplay", "104", "autoplay"], ["bonus", "31", "the bonus button"]]) {

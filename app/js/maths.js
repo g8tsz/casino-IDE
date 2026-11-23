@@ -122,6 +122,14 @@ function checkTable(list, emptyText) {
 function stake() {
   pane.append(h("h2", "Stake checks"), h("div.sub.muted", { style: { margin: "4px 0 14px" } }, "What Stake's math review checks, worked out from the published index.json and lookup tables. \"Full Stake verify\" on the Overview also runs the Math SDK's own tests, books included."))
   pane.append(st() ? checkTable(st().stake) : h("div.muted", "Nothing published yet."))
+  const r = st()?.risk
+  if (!r) return
+  // Engine's non-critical tests: they never block submission, but each failed class lowers the caps that decide the bet-level template.
+  pane.append(h("h3", { style: { marginTop: "22px" } }, "Operator risk (decides the bet sizes Stake allows)"),
+    h("div.sub.muted", { style: { margin: "4px 0 10px", maxWidth: "760px" } }, `These do not block submission. Each failed class lowers the exposure and bet-cost caps. ${r.failed} of 6 failed: exposure cap $${r.exposure.toLocaleString("en-US")}, bet-cost cap $${r.betCap.toLocaleString("en-US")}. ` + (r.viable ? `Largest base-bet maximum that fits: about $${r.largestTemplate.toLocaleString("en-US")}.` : "No bet-level template fits, so the game cannot be submitted.")))
+  const t = h("table", h("tr", h("th", ""), h("th", "Class"), h("th", "Limit"), h("th", "Worst mode value"), h("th", "Modes over")))
+  for (const c of r.classes) t.append(h("tr", h("td", { style: { width: "26px" } }, c.fail ? h("span.bad", "✕") : h("span.ok", "✓")), h("td", c.label), h("td.muted", c.limit), h("td", c.value), h("td.muted", c.modes || "")))
+  pane.append(t)
 }
 function fun() {
   pane.append(h("h2", "Fun rules"), h("div.sub.muted", { style: { margin: "4px 0 14px" } }, "Our own targets for how a game should feel. They are not Stake rules: change the numbers in Settings to suit the game."))

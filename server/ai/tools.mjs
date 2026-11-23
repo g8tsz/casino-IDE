@@ -122,7 +122,9 @@ export async function execute(name, input, { onOutput, onImage, game } = {}) {
         modes: r.modes.map(m => ({ name: m.name, cost: m.cost, rtp: n(m.rtp), maxWin: m.maxWin, maxWinChance: n(m.maxProb), hitRate: n(m.hitRate), swing: n(m.std), books: m.rows, bonusChance: m.bonusRate == null ? undefined : n(m.bonusRate),
           winSizes: Object.fromEntries((m.buckets || []).filter(b => b.prob > 0).map(b => [b.key, [n(b.prob), n(b.rtpShare)]])) })),
         winSizesAre: "[chance, share of the return] per win size in x the base bet",
-        stakeChecks: { passed: r.stakePassed, of: r.stake.length, failed: failed(r.stake) }, funRules: { passed: r.funPassed, of: r.fun.length, failed: failed(r.fun) } })
+        stakeChecks: { passed: r.stakePassed, of: r.stake.length, failed: failed(r.stake) },
+        operatorRisk: r.risk ? { failedClasses: r.risk.classes.filter(c => c.fail).map(c => ({ class: c.label, limit: c.limit, worst: c.value, modes: c.modes })), exposureCap: r.risk.exposure, betCostCap: r.risk.betCap, largestMaxBet: r.risk.largestTemplate } : undefined,
+        funRules: { passed: r.funPassed, of: r.fun.length, failed: failed(r.fun) } })
     }
     case "run_audit": {
       const r = await audit(input.game)

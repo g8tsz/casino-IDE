@@ -5,6 +5,8 @@ import * as home from "./home.js"
 import * as files from "./files.js"
 import * as maths from "./maths.js"
 import * as art from "./art.js"
+import * as build from "./build.js"
+import * as design from "./design.js"
 import * as sound from "./sound.js"
 import * as preview from "./preview.js"
 import * as audit from "./audit.js"
@@ -17,7 +19,7 @@ import * as palette from "./palette.js"
 
 export const app = { state: null, game: "", info: null, view: "home" }
 const VIEWS = [
-  ["home", "Overview", home], ["files", "Files", files], ["maths", "Maths", maths], ["art", "Art", art], ["sound", "Sounds", sound],
+  ["home", "Overview", home], ["files", "Files", files], ["maths", "Maths", maths], ["design", "Design", design], ["build", "Build", build], ["art", "Art", art], ["sound", "Sounds", sound],
   ["audit", "Audit", audit], null, ["wiki", "Wiki", wiki], ["skills", "Skills", skills], ["spend", "AI spend", spend], ["settings", "Settings", settingsView],
 ]
 const main = document.getElementById("main")

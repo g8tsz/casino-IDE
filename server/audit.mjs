@@ -9,11 +9,19 @@ import * as settings from "./settings.mjs"
 import { analyze } from "./mathstats.mjs"
 import { eventTypes } from "./books.mjs"
 import { CURRENCIES, SOCIAL_CURRENCIES, LANGUAGES, example } from "../app/js/currencies.js"
+import { DEVICES } from "../app/js/devices.js"
 
 const TEXT_EXT = new Set([".html", ".htm", ".js", ".mjs", ".ts", ".svelte", ".jsx", ".tsx", ".css", ".json"])
-const RESTRICTED = ["at the cost of", "bet", "bets", "betting", "bonus buy", "bought", "buy", "buy bonus", "cash", "cost of", "credit", "currency",
-  "deposit", "fund", "gamble", "money", "paid", "paid out", "pay", "pay out", "payer", "pays", "pays out", "place your bets", "purchase", "rebet",
-  "stake", "total bet", "wager", "withdraw", "win feature", "paytable", "pay table"]
+// Engine's restricted phrases for social mode (Jurisdiction requirements) with their replacements. Only these are
+// banned; every other word is fine. "paytable" is added because it contains "pay".
+export const SOCIAL_SWAPS = [["at the cost of", "for"], ["be awarded to player's accounts", "appear in player's accounts"], ["bet", "play"], ["bet/s", "play/s"],
+  ["betting", "play / playing"], ["bets", "plays"], ["bonus buy", "bonus / feature"], ["bought", "instantly triggered"], ["buy", "play"], ["buy bonus", "get bonus"],
+  ["cash", "coins"], ["cost of", "can be played for"], ["credit", "balance"], ["currency", "token"], ["deposit", "get coins"], ["fund", "balance"], ["gamble", "play"],
+  ["money", "coins"], ["paid", "won"], ["paid out", "win"], ["pay", "win"], ["pay out", "win / won"], ["payer", "winner"], ["pays", "wins"], ["pays out", "won"],
+  ["place your bets", "come and play / join in the game"], ["purchase", "play"], ["rebet", "respin"], ["stake", "play amount"], ["total bet", "total play"],
+  ["wager", "play"], ["withdraw", "redeem"], ["win feature", "play feature"], ["paytable", "win table"], ["pay table", "win table"]]
+const RESTRICTED = [...new Set(SOCIAL_SWAPS.map(([w]) => w.replace("bet/s", "bets").replace("player's", "player.s")))]
+export const swapFor = word => SOCIAL_SWAPS.find(([w]) => w === String(word).toLowerCase())?.[1] || ""
 const TITLE_BAN = /megaways|x-?ways|enhanced|boosted|\brtp\b|\d\d(\.\d+)?\s*%|gates of|bonanza|olympus|\brush\b|kraken|waylanders/i
 
 async function loadFiles(dir) {
@@ -222,6 +230,8 @@ export async function audit(gameId) {
   add("193", "Responsive", "Laptop 1024x576", "NEEDS A HUMAN", "Layout has to be looked at.", "Play at 1024x576: every control visible, nothing overlapping, a bet can be placed.")
   add("195", "Responsive", "Popout S 400x225 and L 800x450", "NEEDS A HUMAN", "Layout has to be looked at.", "Play at 400x225 and 800x450: readable text, reachable controls.")
   add("194", "Responsive", "Mobile 425x812", "NEEDS A HUMAN", "Layout has to be looked at.", "Play at 425x812 with touch: all controls work.")
+  add("phones", "Responsive", `Every popular phone, tablet and popout size (${DEVICES.length}): nothing cut off, the same controls everywhere`, "NEEDS A HUMAN",
+    "Most play is on phones. This is measured when the audit plays the game (Run it too).", `Run the playing audit: it opens the game at ${DEVICES.map(d => `${d.w}x${d.h}`).join(", ")} with touch and checks for cut-off numbers and controls, overlaps, tiny text, small tap targets, a stretched board and scrolling.`)
   const viewport = index ? /<meta[^>]+name=["']viewport["'][^>]*>/i.exec(index.text)?.[0] || "" : ""
   const noZoom = /user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/i.test(viewport)
   const touch = find(/touch-action\s*:\s*(none|manipulation)/)
@@ -258,7 +268,7 @@ export async function audit(gameId) {
   }
   const socialMap = find(/play amount|total play|get bonus|symbol wins|win table|socialText|socialWord|toSocial/i)
   add("77", "Social mode", "All text uses social wording", !social.length ? "FAIL" : !words.size ? "PASS" : socialMap.length ? "AT RISK" : "FAIL",
-    !social.length ? "The social param is never read." : !words.size ? "No restricted words found in player-facing text." : `Restricted words in the build: ${[...words.keys()].join(", ")}.` + (socialMap.length ? " A social word swap exists; each of these has to go through it." : " No social word swap was found."),
+    !social.length ? "The social param is never read." : !words.size ? "No restricted words found in player-facing text." : `Restricted words in the build: ${[...words.keys()].map(w => swapFor(w) ? `${w} (use "${swapFor(w)}")` : w).join(", ")}.` + (socialMap.length ? " A social word swap exists; each of these has to go through it." : " No social word swap was found."),
     !social.length ? "Read social=true (and config.jurisdiction.socialCasino) and switch to social wording." : !words.size ? "" : "Route every label through the social wording switch (kit: social wording module). Check them in Play with Social on.", [...words.values()].slice(0, 8))
   const sc = find(/\bXSC\b|\bXGC\b/)
   add("78", "Social mode", "SC and GC currencies, no \"$\"", sc.length ? "PASS" : "FAIL", sc.length ? "XSC / XGC are handled by the formatter." : "XSC / XGC are not handled anywhere.", sc.length ? "Look at it in Play with currency XSC and XGC: amounts read \"10.00 SC\" / \"10.00 GC\"." : "Add XSC -> \"SC\" and XGC -> \"GC\" suffix formats.", sc.slice(0, 2))

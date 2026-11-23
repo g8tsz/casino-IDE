@@ -14,6 +14,10 @@ import * as auditor from "./audit.mjs"
 import { analyze, DEFAULT_FUN } from "./mathstats.mjs"
 import * as chat from "./ai/chat.mjs"
 import * as promptopt from "./ai/promptopt.mjs"
+import * as layers from "./layers.mjs"
+// Mechanic, bonus and burst-game presets for the Design page (data/presets.json, researched; read once).
+let presetCache = null
+const presets = () => presetCache ||= JSON.parse(fs.readFileSync(path.join(ws.APP_DIR, "data", "presets.json"), "utf8"))
 import * as claude from "./ai/claude.mjs"
 import * as openai from "./ai/openai.mjs"
 import * as images from "./ai/images.mjs"
@@ -227,7 +231,15 @@ async function api(req, res, url) {
     case "POST /chat/route": { const b = await body(req); return json(res, chat.route(b.model, b.kind, b.text || "")) }
     case "POST /prompt/optimize": { const b = await body(req); return json(res, await promptopt.optimize({ text: b.text, game: b.game })) }
 
-    case "GET /spend": return json(res, ledger.summary())
+    case "GET /layers": return json(res, await layers.read(q.get("game")))
+    case "POST /layers/save": { const b = await body(req); return json(res, await layers.save(b.game, b.manifest)) }
+    case "POST /layers/upload": { const b = await body(req); return json(res, await layers.upload(b)) }
+    case "GET /layers/connect": return json(res, await layers.connectPlan(q.get("game")))
+    case "POST /layers/connect": { const b = await body(req); return json(res, await layers.connect(b.game)) }
+    case "GET /presets": return json(res, presets())
+
+    case "GET /spend": return json(res, ledger.summary({ period: q.get("period") || "month", tz: Number(q.get("tz")) || 0 }))
+    case "GET /spend/csv": res.writeHead(200, { "content-type": "text/csv", "content-disposition": 'attachment; filename="ai-spend.csv"', "cache-control": "no-store" }); return res.end(ledger.csv())
     case "GET /settings": return json(res, settings.publicView())
     case "POST /settings": { const b = await body(req); const out = settings.save(b); chat.invalidateSystem(); return json(res, out) }
     case "POST /settings/key": { const b = await body(req); settings.setKey(b.provider, (b.key || "").trim()); return json(res, settings.publicView()) }
