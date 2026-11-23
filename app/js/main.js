@@ -9,19 +9,22 @@ import * as sound from "./sound.js"
 import * as preview from "./preview.js"
 import * as audit from "./audit.js"
 import * as skills from "./skills.js"
+import * as wiki from "./wiki.js"
 import * as spend from "./spend.js"
 import * as settingsView from "./settings.js"
 import * as chat from "./chat.js"
+import * as palette from "./palette.js"
 
 export const app = { state: null, game: "", info: null, view: "home" }
 const VIEWS = [
   ["home", "Overview", home], ["files", "Files", files], ["maths", "Maths", maths], ["art", "Art", art], ["sound", "Sounds", sound],
-  ["audit", "Audit", audit], null, ["skills", "Skills", skills], ["spend", "AI spend", spend], ["settings", "Settings", settingsView],
+  ["audit", "Audit", audit], null, ["wiki", "Wiki", wiki], ["skills", "Skills", skills], ["spend", "AI spend", spend], ["settings", "Settings", settingsView],
 ]
 const main = document.getElementById("main")
 
 export function go(view, arg) {
   app.view = view
+  try { localStorage.setItem("studio.view", view) } catch {}
   for (const b of document.querySelectorAll("#rail button")) b.classList.toggle("on", b.dataset.view === view)
   const mod = VIEWS.find(v => v && v[0] === view)[2]
   // Files keeps its editor alive between visits; other views are rebuilt.
@@ -42,7 +45,7 @@ function drawProjects() {
   if (!app.state.games.length) box.append(h("div.empty", "No projects yet. Start one with New, or Add a game folder you already have."))
   // The one you are working on first, then the rest by name.
   for (const g of [...list].sort((a, b) => (b.id === app.game) - (a.id === app.game) || a.id.localeCompare(b.id))) {
-    box.append(h("div.proj" + (g.id === app.game ? ".on" : ""), { title: g.id, role: "button", tabIndex: 0, "aria-current": g.id === app.game ? "true" : null, onclick: () => setGame(g.id), onkeydown: e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); setGame(g.id) } } }, h("i"), h("span.nm", g.id),
+    box.append(h("div.proj" + (g.id === app.game ? ".on" : ""), { title: g.id, role: "button", tabIndex: 0, "aria-current": g.id === app.game ? "true" : null, onclick: () => setGame(g.id), onkeydown: e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); setGame(g.id) } } }, h("i." + (g.status || "none"), { title: g.tip || "" }), h("span.nm", g.id),
       h("button.x", { title: "Take off the list (the folder is not touched)", "aria-label": "Remove " + g.id + " from the list", onclick: async e => { e.stopPropagation(); await api.post("/games/remove", { id: g.id }); if (app.game === g.id) { await reloadGames(); await setGame("") } else await reloadGames() } }, "×")))
   }
   document.getElementById("projname").textContent = app.game || "No project open"
@@ -196,11 +199,27 @@ async function boot() {
   document.getElementById("jobkill").onclick = () => shown && api.post("/run/kill", { id: shown })
   document.getElementById("chattoggle").onclick = () => document.getElementById("chat").classList.toggle("closed")
   chat.mount(document.getElementById("chat"))
+  palette.bind()
+  // Panels are resized by dragging their edges; sizes are remembered.
+  let sizes = {}; try { sizes = JSON.parse(localStorage.getItem("studio.sizes") || "{}") } catch {}
+  const side = document.getElementById("side"), chatEl = document.getElementById("chat")
+  const apply = () => { if (sizes.side) side.style.width = sizes.side + "px"; if (sizes.chat) chatEl.style.width = sizes.chat + "px"; if (sizes.output) outEl.style.setProperty("--out-h", sizes.output + "px") }
+  apply()
+  const drag = (handle, onMove) => handle.addEventListener("pointerdown", e => {
+    e.preventDefault(); handle.setPointerCapture(e.pointerId); document.body.classList.add("dragging")
+    const move = m => { onMove(m); apply() }
+    const up = () => { handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); document.body.classList.remove("dragging"); try { localStorage.setItem("studio.sizes", JSON.stringify(sizes)) } catch {} }
+    handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up)
+  })
+  drag(document.querySelector('.vsplit[data-for="side"]'), m => { sizes.side = Math.max(150, Math.min(420, m.clientX)) })
+  drag(document.querySelector('.vsplit[data-for="chat"]'), m => { sizes.chat = Math.max(280, Math.min(Math.round(innerWidth * 0.6), innerWidth - m.clientX)) })
+  drag(document.querySelector("#output .hsplit"), m => { outEl.classList.remove("closed"); sizes.output = Math.max(90, Math.min(Math.round(innerHeight * 0.7), innerHeight - m.clientY)) })
   let saved = ""; try { saved = localStorage.getItem("studio.game") || "" } catch {}
   app.game = app.state.games.some(g => g.id === saved) ? saved : ""
   drawProjects(); chat.switchProject()
   await refreshGame()
-  go("home")
+  let view = "home"; try { view = localStorage.getItem("studio.view") || "home" } catch {}
+  go(VIEWS.some(v => v && v[0] === view) ? view : "home")
   refreshSpend()
 }
 boot().catch(e => { main.append(h("div.view", h("div.banner.bad", h("div", h("b", "Casino Studio could not start"), e.message)))) })

@@ -29,9 +29,18 @@ export async function render(el) {
   const grid = h("div.form", { style: { gridTemplateColumns: "190px 280px" } })
   for (const [k, label] of jobs) grid.append(h("label", label), h("select", { onchange: e => { routes[k] = e.target.value } }, s.models.map(m => h("option", { value: m.id, selected: routes[k] === m.id }, m.label))))
   const effort = h("select", ["low", "medium", "high", "xhigh", "max"].map(e => h("option", { value: e, selected: s.effort === e }, e)))
-  grid.append(h("label", "Claude thinking effort"), effort)
+  grid.append(h("label", { title: "How hard Claude thinks before answering. Higher costs more tokens. Medium suits most work; use high or above for hard math or tricky bugs." }, "Claude thinking effort"), effort)
   el.append(h("div.card.stack", { style: { marginTop: "12px" } }, h("h3", "Auto: which model does which job"), h("div.muted", "With the chat set to Auto, the job decides the model. Pick any model by hand in the chat to override."), grid,
     h("div", h("button.btn.primary", { onclick: () => savePatch({ routes, effort: effort.value }) }, "Save"))))
+
+  // --- prompt optimizer ---
+  const po = s.promptOptimizer || { mode: "button", model: "claude-haiku-5-5" }
+  const poMode = h("select", [["off", "Off"], ["button", "Hints and an Improve button"], ["ask", "Rewrite every message, then let me choose"]].map(([v, l]) => h("option", { value: v, selected: po.mode === v }, l)))
+  const poModel = h("select", s.models.map(m => h("option", { value: m.id, selected: po.model === m.id }, m.label)))
+  el.append(h("div.card.stack", { style: { marginTop: "12px" } }, h("h3", "Prompt optimizer"),
+    h("div.muted", { style: { maxWidth: "640px" } }, "Hints under the chat box are free checks on what you type. Improve sends your message to a small model, which makes it clearer and shorter; you see yours and the rewrite side by side and pick one. Each rewrite is one small request, shown in AI spend. Start a message with * to send it exactly as typed."),
+    h("div.form", { style: { gridTemplateColumns: "190px 320px" } }, h("label", "When"), poMode, h("label", { title: "Used if its key is set; otherwise the cheapest model you have a key for." }, "Model that rewrites"), poModel),
+    h("div", h("button.btn.primary", { onclick: () => savePatch({ promptOptimizer: { mode: poMode.value, model: poModel.value } }) }, "Save"))))
 
   // --- models + prices ---
   const models = s.models.map(m => ({ ...m }))

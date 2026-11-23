@@ -8,6 +8,8 @@ import * as settings from "../settings.mjs"
 import { analyze } from "../mathstats.mjs"
 import { audit } from "../audit.mjs"
 import * as images from "./images.mjs"
+import * as wiki from "../wiki.mjs"
+import * as video from "../video.mjs"
 
 const str = { type: "string" }
 // Kept in a fixed order: the tool list is part of the cached prompt prefix.
@@ -32,11 +34,18 @@ export const TOOLS = [
     schema: { type: "object", properties: { command: str, cwd: str, reason: { type: "string", description: "One plain sentence the user reads before this happens: what it changes and why." } }, required: ["command", "reason"], additionalProperties: false } },
   { name: "generate_image", write: true, description: "Generate one image with OpenAI's image model and save it in the workspace (symbols, backgrounds, logos, UI art). One call per image: for a set of symbols call it once per symbol and repeat the same style description in every prompt so the set matches. Describe subject, style, lighting and framing; for symbols say single centred object, no text, and set transparent. Pass reference (a workspace image path) to match an existing image. Costs money per image; the user approves each one. Returns the saved path.",
     schema: { type: "object", properties: { prompt: str, name: str, dir: str, size: str, transparent: { type: "boolean" }, reference: str, reason: { type: "string", description: "One plain sentence the user reads before this happens: what it changes and why." } }, required: ["prompt", "name", "dir", "reason"], additionalProperties: false } },
+  { name: "wiki_search", write: false, description: "Search the studio wiki (what the studio has learned and decided across all games: mechanics, Stake feedback, rules, people, tools). Returns the best pages with a snippet; read one in full with read_file on its path. Check here before answering questions about how the studio does things.",
+    schema: { type: "object", properties: { query: str }, required: ["query"], additionalProperties: false } },
+  { name: "wiki_save", write: true, description: "Save or update one page of the studio wiki. Use it for lasting knowledge that will matter on other games: a rule learned from a rejection, a mechanic and how it was balanced, a decision and its reason, a summary of an ingested source. type is concept (an idea or rule), entity (a game, person, tool, operator), source (one ingested document) or question (asked and answered). Write the full page body in Markdown, link related pages as [[Page Name]], cite where a claim came from, and keep contradictions visible with both sources rather than picking one. If the page exists, pass its complete updated body. summary is one line for the index.",
+    schema: { type: "object", properties: { title: str, type: str, body: str, summary: str, tags: str, reason: { type: "string", description: "One plain sentence the user reads before this happens: what it changes and why." } }, required: ["title", "type", "body", "summary", "reason"], additionalProperties: false } },
+  { name: "watch_video", write: true, description: "Watch a video: returns frames sampled across it with timestamps, plus captions when the video has them. source is a video file in the workspace or a web address. Use start/end (m:ss) to watch part of a long video, and detail: efficient (fewer frames), balanced, detailed, or transcript (captions only, no frames). Use it to understand how a reference game plays (pacing, feature flow, UI) or to review a recording of our own game. Frames cost tokens, so prefer a short range. Never copy another game's name, characters, art or sounds from what you see.",
+    schema: { type: "object", properties: { source: str, start: str, end: str, detail: str, reason: { type: "string", description: "One plain sentence the user reads before this happens: what it changes and why." } }, required: ["source", "reason"], additionalProperties: false } },
 ]
 
 // For a file change: what the file holds now and what it would hold after, so the user can see the diff first.
 // Throws when an edit cannot apply (so nothing is proposed that would fail).
 export async function prepareChange(name, input) {
+  if (name === "wiki_save") { const p = await wiki.plan(input); return { path: p.path, before: p.before, after: p.after, isNew: p.isNew, wiki: p } }
   if (name !== "write_file" && name !== "edit_file") return null
   let before = "", isNew = false
   try {
@@ -67,6 +76,8 @@ export function describe(name, input) {
   if (name === "write_file") return `Write ${input.path} (${(input.contents || "").length.toLocaleString("en-US")} characters)`
   if (name === "edit_file") return `Edit ${input.path}`
   if (name === "run_command") return `Run: ${input.command}${input.cwd ? "   (in " + input.cwd + ")" : ""}`
+  if (name === "wiki_save") return `Save wiki page "${input.title}" (${input.type})`
+  if (name === "watch_video") return `Watch ${input.source}${input.start || input.end ? ` (${input.start || "0:00"} to ${input.end || "end"})` : ""}`
   if (name === "generate_image") return `Generate image ${input.dir}/${input.name}${input.transparent ? " (transparent)" : ""}`
   return name + " " + (input.path || input.query || input.name || input.game || "")
 }
@@ -84,29 +95,42 @@ export async function execute(name, input, { onOutput, onImage, game } = {}) {
       if (f.tooLarge) return "File is too large to read whole (" + f.size + " bytes). Use search_files."
       let lines = f.text.split("\n")
       const from = Math.max(1, input.start_line || 1), to = Math.min(lines.length, input.end_line || lines.length)
-      lines = lines.slice(from - 1, to)
-      return clip(lines.map((l, i) => `${from + i}\t${l}`).join("\n"))
+      // With no range asked for, a long file is cut at 400 lines: the model asks for the part it needs.
+      const whole = !input.start_line && !input.end_line, total = lines.length
+      lines = lines.slice(from - 1, whole ? Math.min(to, 400) : to)
+      const more = whole && total > 400 ? `\n… ${total - 400} more lines (file has ${total}). Ask for start_line/end_line, or use search_files.` : ""
+      return clip(lines.map((l, i) => `${from + i}\t${l}`).join("\n"), 40_000) + more
     }
     case "search_files": {
-      const hits = await ws.search(input.query, input.path || "", { regex: !!input.regex, max: 120 })
-      return hits.map(h => `${h.path}:${h.line}: ${h.text}`).join("\n") || "No matches."
+      const hits = await ws.search(input.query, input.path || "", { regex: !!input.regex, max: 60 })
+      return (hits.map(h => `${h.path}:${h.line}: ${h.text.slice(0, 160)}`).join("\n") || "No matches.") + (hits.length >= 60 ? "\n… more matches not shown: narrow the query or the path." : "")
     }
     case "load_skill": {
       if (input.ref) return clip((await skills.getRef(input.name, input.ref)) ?? "No such reference file.")
       const s = await skills.get(input.name)
       if (!s) return "No skill named " + input.name
-      return clip(s.text + (s.refs.length ? "\n\nReference files (load with ref): " + s.refs.join(", ") : ""), 80_000)
+      return clip(s.text + (s.refs.length ? "\n\nReference files (load with ref): " + s.refs.join(", ") : ""), 40_000)
     }
     case "math_stats": {
       const info = ws.gameInfo(input.game)
       if (!info.publish) return "No published math found for " + input.game + " (no index.json)."
       const r = await analyze(ws.resolve(info.publish), settings.load().funRules, ws.buildDirs(ws.resolve(input.game)))
-      return JSON.stringify({ folder: info.publish, modes: r.modes.map(m => ({ name: m.name, cost: m.cost, rtp: m.rtp, maxWin: m.maxWin, maxWinChance: m.maxProb, hitRate: m.hitRate, swing: m.std, rows: m.rows, winSizes: m.buckets })),
-        stakeChecks: r.stake, funRules: r.fun }, null, 1)
+      // Compact: rounded numbers, only the win sizes that occur, and only the checks that failed.
+      const n = v => typeof v === "number" ? Number(v.toPrecision(5)) : v
+      const failed = list => list.filter(c => !c.pass).map(c => ({ check: c.label, mode: c.mode || undefined, found: c.detail || undefined }))
+      return JSON.stringify({ folder: info.publish,
+        modes: r.modes.map(m => ({ name: m.name, cost: m.cost, rtp: n(m.rtp), maxWin: m.maxWin, maxWinChance: n(m.maxProb), hitRate: n(m.hitRate), swing: n(m.std), books: m.rows, bonusChance: m.bonusRate == null ? undefined : n(m.bonusRate),
+          winSizes: Object.fromEntries((m.buckets || []).filter(b => b.prob > 0).map(b => [b.key, [n(b.prob), n(b.rtpShare)]])) })),
+        winSizesAre: "[chance, share of the return] per win size in x the base bet",
+        stakeChecks: { passed: r.stakePassed, of: r.stake.length, failed: failed(r.stake) }, funRules: { passed: r.funPassed, of: r.fun.length, failed: failed(r.fun) } })
     }
     case "run_audit": {
       const r = await audit(input.game)
-      return JSON.stringify({ counts: r.counts, items: r.items.map(i => ({ id: i.id, title: i.title, verdict: i.verdict, found: i.found, fix: i.fix, evidence: i.evidence.map(e => `${e.file}:${e.line}`) })) }, null, 1)
+      // Compact: what needs work in full, what passed as a list of ids.
+      const open = r.items.filter(i => !["PASS", "N/A"].includes(i.verdict))
+      return JSON.stringify({ counts: r.counts, ranTheGame: !!r.ran,
+        open: open.map(i => ({ id: i.id, title: i.title, verdict: i.verdict, found: i.found, fix: i.fix || undefined, at: i.evidence?.length ? i.evidence.slice(0, 4).map(e => `${e.file}:${e.line}`) : undefined })),
+        passed: r.items.filter(i => i.verdict === "PASS").map(i => i.id), notApplicable: r.items.filter(i => i.verdict === "N/A").map(i => i.id) })
     }
     case "write_file": {
       const r = await ws.write(input.path, input.contents)
@@ -123,8 +147,15 @@ export async function execute(name, input, { onOutput, onImage, game } = {}) {
     case "run_command": {
       const cwd = ws.resolve(input.cwd || "")
       const r = await proc.run({ command: input.command, cwd, onData: onOutput })
-      return `exit code ${r.code}\n` + clip(r.output.length > 30_000 ? "…" + r.output.slice(-30_000) : r.output)
+      // Progress bars and colour codes are noise to a model: keep the words and the tail of the output.
+      const out = r.output.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "\n").replace(/^[\s│┌┐└┘─█-]*$/gm, "").replace(/\n{2,}/g, "\n")
+      return `exit code ${r.code}\n` + (out.length > 12_000 ? "… (earlier output dropped)\n" + out.slice(-12_000) : out)
     }
+    case "wiki_search": {
+      const hits = await wiki.search(input.query)
+      return hits.length ? hits.map(h => `${h.title} (${h.type}) — ${h.path}\n  ${h.snippet}`).join("\n") : "Nothing in the studio wiki matches."
+    }
+    case "watch_video": return await video.watch(input)        // { text, images }
     case "generate_image": {
       const r = await images.generate({ ...input, game: game || "" })
       onImage?.(r.path)

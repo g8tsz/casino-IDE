@@ -54,6 +54,7 @@ export async function turn({ model, system, history, allowWrite, useTools = true
     }
     if (finish === "length") throw new Error("The reply was cut off inside a tool call (length limit). Ask for a smaller step.")
     history.push({ role: "assistant", content: text || null, tool_calls: real.map(k => ({ id: k.id, type: "function", function: { name: k.name, arguments: k.args } })) })
+    const pictures = []
     for (const k of real) {
       const tool = TOOLS.find(t => t.name === k.name)
       let input = null, problem = null
@@ -62,7 +63,10 @@ export async function turn({ model, system, history, allowWrite, useTools = true
       if (problem) { history.push({ role: "tool", tool_call_id: k.id, content: "Error: " + problem }); continue }
       const r = await runTool(k.name, input)
       history.push({ role: "tool", tool_call_id: k.id, content: (r.error ? "Error: " : "") + r.text })
+      if (r.images?.length) pictures.push(...r.images)
     }
+    // Tool messages carry text only here, so pictures (video frames) follow in a user message, in order.
+    if (pictures.length) history.push({ role: "user", content: [{ type: "text", text: "Frames from the video, in order: " + pictures.map(p => p.label).join(", ") }, ...pictures.map(p => ({ type: "image_url", image_url: { url: `data:${p.media_type};base64,${p.data}`, detail: "low" } }))] })
   }
   return finalText
 }

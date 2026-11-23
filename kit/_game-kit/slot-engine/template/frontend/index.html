@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>{{GAME_NAME}}</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="loading">
+  <header id="top">
+    <div id="title">{{GAME_NAME}}</div>
+    <div id="chips">
+      <span class="chip" id="chipFs" hidden></span>
+      <span class="chip" id="chipDemo" hidden></span>
+      <span class="chip" id="chipRtp" hidden></span>
+      <span class="chip" id="chipNet" hidden></span>
+      <span class="chip" id="chipTimer" hidden></span>
+    </div>
+    <div id="topBtns">
+      <button type="button" class="ico" id="btnSound" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path class="waves" d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="slash" d="M15 9l6 6M21 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="ico" id="btnInfo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10.5h2V18h-2zM11 6.5h2v2.2h-2z"/></svg>
+      </button>
+      <button type="button" class="ico" id="btnFull">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="mid">
+    <div id="board" aria-hidden="true"></div>
+    <div id="banner" hidden></div>
+  </main>
+
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <footer id="bar">
+    <div class="box" id="boxBalance" data-kit-bet><span class="lbl" id="lblBalance"></span><b id="valBalance">&ndash;</b></div>
+    <div class="box" id="boxWin"><span class="lbl" id="lblWin"></span><b id="valWin">&ndash;</b></div>
+    <div class="box" id="boxBet" data-kit-bet>
+      <button type="button" class="step" id="btnBetDown">&minus;</button>
+      <div class="betval"><span class="lbl" id="lblBet"></span><b id="valBet">&ndash;</b></div>
+      <button type="button" class="step" id="btnBetUp">+</button>
+    </div>
+    <div id="replayBar" hidden>
+      <div id="replayInfo"></div>
+      <button type="button" class="act main" id="btnReplay"></button>
+    </div>
+  </footer>
+
+  <div id="acts">
+    <button type="button" class="act" id="btnTurbo" data-kit-bet aria-pressed="false"></button>
+    <button type="button" class="act" id="btnAuto" data-kit-bet></button>
+    <button type="button" class="act" id="btnBuy" data-kit-bet></button>
+    <button type="button" class="act main" id="btnSpin" data-kit-bet></button>
+  </div>
+</div>
+
+<!-- One dialog for the rules, the autoplay settings and the bonus confirmation. -->
+<div id="dlg" class="ov" hidden role="dialog" aria-modal="true">
+  <div class="ovbox">
+    <div class="ovhead"><h2 id="dlgTitle"></h2><button type="button" class="ico" id="dlgClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+    <div id="dlgBody"></div>
+    <div id="dlgBtns"></div>
+  </div>
+</div>
+
+<!-- Loading and fatal errors: plain HTML text, so a wrong rgs_url is readable, never an endless spinner. -->
+<div id="cover" class="ov solid">
+  <div class="ovbox small">
+    <h2 id="coverTitle">{{GAME_NAME}}</h2>
+    <p id="coverText">Loading&hellip;</p>
+    <div id="coverBtns"></div>
+  </div>
+</div>
+<noscript><p style="color:#fff;padding:16px">This game needs JavaScript.</p></noscript>
+
+<script src="kit/stake-kit.js"></script>
+<script src="config.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -31,7 +31,10 @@ function fit() {
 async function launch() {
   try {
     info ||= await api.get("/replay/info", { game: st.game })        // modes and book counts come from disk, not the server
-    if (!(await lgs.up())) return offline()
+    const status = await api.get("/lgs/status")
+    if (!status.up) return offline()
+    // The game server loads only the app's projects when it starts: a project added since needs a restart.
+    if (status.games && !status.games.includes(st.game)) { toast("Restarting the game server to load " + st.game + "…"); return restart() }
     if (st.replay) {
       // A replay has no session: the game fetches the book from /bet/replay and plays it back.
       const q = new URLSearchParams({ replay: "true", game: st.game, version: "1", mode: st.replay.mode, event: String(st.replay.event), rgs_url: info.rgs, currency: st.social ? "XSC" : st.currency,
@@ -88,7 +91,20 @@ const MENUS = {
   },
   "Local Testing": pop => {
     const force = h("input", { type: "text", placeholder: "book id, or a payout like 250x", style: { width: "100%" } })
-    pop.append(small("Force the next live rounds"), force,
+    // Outcomes by name: pick a mode and what should happen, and a matching book is forced.
+    const fMode = h("select", (info?.modes || []).map(m => h("option", { value: m.name }, m.name)))
+    const fWhat = h("select", { style: { width: "100%" } }, h("option", { value: "" }, "Choose what should happen"))
+    let named = []
+    const loadNamed = async () => { named = await api.get("/outcomes", { game: st.game, mode: fMode.value }).catch(() => []); clear(fWhat).append(h("option", { value: "" }, named.length ? "Choose what should happen" : "No outcomes found for this mode"), named.map((o, i) => h("option", { value: i }, `${o.label}  (${num(o.count)}${o.count >= 200 && o.source === "payout" ? "+" : ""})`))) }
+    fMode.onchange = loadNamed; if (info?.modes?.length) loadNamed()
+    fWhat.onchange = async () => {
+      const o = named[fWhat.value]; if (!o) return
+      if (!session) return toast("Start live play first.")
+      const id = o.bookIds[Math.floor(Math.random() * o.bookIds.length)]
+      const r = await api.post("/lgs/force", { sessionID: session.sessionID, force: { bookId: id } })
+      toast(r.ok ? `Next ${fMode.value} rounds play book ${id}: ${o.label}.` : "The server refused that.", 5000); force.value = String(id)
+    }
+    pop.append(small("Make the next live rounds…"), h("div.row", { style: { flexWrap: "nowrap" } }, fMode, fWhat), small("Or force a book id or a payout"), force,
       h("div.row", h("button.btn.small", { onclick: async () => {
         if (!session) return toast("Start live play first.")
         const v = force.value.trim(), f = !v ? null : /x$/i.test(v) ? { payoutMultiplier: Number(v.slice(0, -1)) } : { bookId: Number(v) }
@@ -107,7 +123,12 @@ const MENUS = {
     const cur = () => modes.find(x => x.name === modeSel.value)
     const sync = () => { const m = cur(); range.textContent = `Event ID (Range: 0 - ${m ? num(Math.max(0, m.books - 1)) : 0})`; eventIn.max = m ? m.books - 1 : 0 }
     modeSel.onchange = sync; sync()
-    pop.append(small("Game Mode"), modeSel, range, eventIn, small("Bet shown in the replay"), betIn,
+    const byName = h("select", { style: { width: "100%" } }, h("option", { value: "" }, "Or pick an outcome"))
+    let rNamed = []
+    const loadR = async () => { rNamed = cur() ? await api.get("/outcomes", { game: st.game, mode: modeSel.value }).catch(() => []) : []; clear(byName).append(h("option", { value: "" }, "Or pick an outcome"), rNamed.map((o, i) => h("option", { value: i }, o.label))) }
+    modeSel.addEventListener("change", loadR); loadR()
+    byName.onchange = () => { const o = rNamed[byName.value]; if (o) eventIn.value = o.bookIds[Math.floor(Math.random() * o.bookIds.length)] }
+    pop.append(small("Game Mode"), modeSel, range, eventIn, byName, small("Bet shown in the replay"), betIn,
       h("div.row", h("button.btn.primary.small", { onclick: () => {
         const m = cur(); if (!m) return toast("Select a game mode.")
         st.replay = { mode: m.name, event: Math.max(0, Math.min(m.books - 1, Math.floor(Number(eventIn.value) || 0))) }; st.bet = betIn.value || "1"; closeMenu(); launch()

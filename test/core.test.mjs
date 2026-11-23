@@ -128,3 +128,81 @@ test("a chat is saved to disk and comes back", async () => {
   chat.history("test-project").push({ role: "user", text: "kept" })
   chat.reset("test-project"); assert.ok(!fs.existsSync(file)); assert.deepEqual(chat.history("test-project"), [])
 })
+
+// ---- books, named outcomes, stale tables, compact tool results ----
+const booksMod = await import("../server/books.mjs")
+test("event types are read from books, and outcomes are named from the table", async () => {
+  const dir = publish([{ name: "base", cost: 1, rows: [[70, 0], [20, 200], [9, 2000], [1, 500000]] }])
+  fs.writeFileSync(path.join(dir, "books_base.jsonl"), [0, 200, 2000, 500000].map((p, i) => JSON.stringify({ id: i, payoutMultiplier: p, events: [{ type: "reveal" }, ...(p ? [{ type: "winInfo" }] : []), { type: "finalWin" }] })).join("\n"))
+  const t = await booksMod.eventTypes(path.join(dir, "books_base.jsonl"))
+  assert.deepEqual(t.types.map(x => x.type).sort(), ["finalWin", "reveal", "winInfo"]); assert.equal(t.books, 4)
+  const o = await booksMod.outcomes(dir, "base")
+  assert.deepEqual(o.find(x => x.label.startsWith("Max win")).bookIds, [3])
+  assert.deepEqual(o.find(x => x.label === "No win").bookIds, [0])
+  assert.deepEqual(o.find(x => x.label === "10x to 100x").bookIds, [2])
+})
+test("a published table that no longer matches the latest simulation is flagged", async () => {
+  const lib = fs.mkdtempSync(path.join(os.tmpdir(), "cs-lib-")), pub = path.join(lib, "publish_files")
+  fs.mkdirSync(pub); fs.mkdirSync(path.join(lib, "lookup_tables"))
+  fs.writeFileSync(path.join(pub, "index.json"), JSON.stringify({ modes: [{ name: "base", cost: 1, events: "books_base.jsonl.zst", weights: "lookUpTable_base_0.csv" }] }))
+  fs.writeFileSync(path.join(pub, "books_base.jsonl.zst"), "x")
+  fs.writeFileSync(path.join(pub, "lookUpTable_base_0.csv"), "0,70,0\n1,20,200\n2,10,560")
+  fs.writeFileSync(path.join(lib, "lookup_tables", "lookUpTable_base.csv"), "0,1,0\n1,1,200\n2,1,560")
+  assert.equal((await analyze(pub)).stake.find(c => c.id === "stale").pass, true)
+  fs.writeFileSync(path.join(lib, "lookup_tables", "lookUpTable_base.csv"), "0,1,0\n1,1,300\n2,1,560")      // re-simulated: payouts moved
+  assert.equal((await analyze(pub)).stake.find(c => c.id === "stale").pass, false)
+})
+test("tool results stay small: long files stop at 400 lines and say how to get the rest", async () => {
+  const { execute } = await import("../server/ai/tools.mjs")
+  const dir = settingsMod.load().workspace
+  fs.writeFileSync(path.join(dir, "long.txt"), Array.from({ length: 1000 }, (_, i) => "line " + (i + 1)).join("\n"))
+  const whole = await execute("read_file", { path: "long.txt" })
+  assert.match(whole, /600 more lines \(file has 1000\)/); assert.ok(!whole.includes("line 401\n"))
+  const part = await execute("read_file", { path: "long.txt", start_line: 900, end_line: 905 })
+  assert.equal(part.split("\n").length, 6); assert.match(part, /^900\tline 900/)
+})
+
+// ---- studio wiki and video captions ----
+const wikiMod = await import("../server/wiki.mjs")
+test("a wiki page is planned, saved, indexed, logged, found and linted", async () => {
+  const dir = settingsMod.load().workspace
+  const p = await wikiMod.plan({ title: "Zero-win rounds", type: "concept", body: "A 0x round is closed by play. See [[End round]] and [[Missing Page]].", tags: "rgs, rule" })
+  assert.equal(p.isNew, true); assert.match(p.path, /_studio-wiki\/wiki\/concepts\/Zero-win rounds\.md$/); assert.match(p.after, /^---\ntype: concept\ntitle: Zero-win rounds\nstatus: developing/)
+  fs.mkdirSync(path.dirname(path.join(dir, p.path)), { recursive: true }); fs.writeFileSync(path.join(dir, p.path), p.after)
+  await wikiMod.afterSave(p, "0x rounds need no end-round call")
+  const q = await wikiMod.plan({ title: "End round", type: "concept", body: "Only for rounds still active.", tags: "" })
+  fs.writeFileSync(path.join(dir, q.path), q.after); await wikiMod.afterSave(q, "when to call it")
+  const index = fs.readFileSync(path.join(dir, "_studio-wiki/wiki/index.md"), "utf8")
+  assert.match(index, /## Concepts\n- \[\[End round\]\]: when to call it\n- \[\[Zero-win rounds\]\]/)
+  assert.match(fs.readFileSync(path.join(dir, "_studio-wiki/wiki/log.md"), "utf8"), /added \[\[End round\]\] \(concept\)\n- .* added \[\[Zero-win rounds\]\]/)
+  assert.match(await wikiMod.hot(), /\[\[End round\]\]: when to call it/)
+  assert.equal((await wikiMod.search("zero win round closed"))[0].name, "Zero-win rounds")
+  const page = await wikiMod.read("End round")
+  assert.deepEqual(page.backlinks.map(b => b.name), ["Zero-win rounds"])
+  const lint = await wikiMod.lint()
+  assert.deepEqual(lint.dead.map(d => d.link), ["Missing Page"]); assert.ok(lint.orphans.includes("Zero-win rounds")); assert.ok(!lint.orphans.includes("End round"))
+  const again = await wikiMod.plan({ title: "zero-win rounds", type: "concept", body: "Updated.", tags: "" })
+  assert.equal(again.isNew, false); assert.equal(again.path, p.path)            // same page, whatever the letter case
+})
+test("captions become timestamped lines without repeats", async () => {
+  const { captionsToText } = await import("../server/video.mjs")
+  const vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello <c>there</c>\n\n00:00:03.000 --> 00:00:05.000\nHello there\n\n00:01:10.500 --> 00:01:12.000\nBig win\n"
+  assert.equal(captionsToText(vtt), "[0:01] Hello there\n[1:10] Big win")
+  assert.equal(captionsToText(vtt, 60), "[1:10] Big win")
+})
+
+test("prompt optimizer: free hints and the cases that never call a model", async () => {
+  const po = await import("../server/ai/promptopt.mjs")
+  const vague = po.hints("could you please fix it, the spin button is broken somewhere in the game and needs a change")
+  assert.ok(vague.some(s => s.includes("fix it")))
+  assert.ok(vague.some(s => s.includes("Name the file")))
+  assert.ok(vague.length <= 3)
+  assert.ok(po.hints("thanks, can you add a sound to the win counter").some(s => s.includes("Courtesy")))
+  assert.deepEqual(po.hints("Set base RTP in spore-kingdom/math/index.ts to 96.5% and rerun the publish."), [])
+  assert.deepEqual(po.hints("*fix it please, send as typed"), [])
+  assert.deepEqual(po.hints("short"), [])
+  assert.equal((await po.optimize({ text: "hi" })).skipped, true)
+  assert.match((await po.optimize({ text: "*leave this message exactly as it is" })).reason, /\*/)
+  // No keys in the test data folder (and none in the environment here): it says so instead of calling out.
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.OPENAI_API_KEY) assert.match((await po.optimize({ text: "make the reels spin faster in the base game" })).reason, /API key/)
+})

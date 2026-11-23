@@ -10,7 +10,8 @@ kit_build.py, a theme.py and the four art modules (Claw's, renamed, as a working
 slot:  copies the slot base (Cosmic framework, via Blood Moon Ball) into _base/, frontend/ and math/, and art/source/
 with reskin.py and the art files (Blood Moon Ball's, as a working starting point).
 slot-engine: math in TypeScript on Slot Engine 0.4 (slot-engine/template: 7x5 cluster pays, cascades, free spins with
-sticky wilds, 100x buy, optimizer targets, `npm run publish` -> upload/Math + checks). Installs its packages. Play it with
+sticky wilds, 100x buy, optimizer targets, `npm run publish` -> upload/Math + checks) plus a starter frontend
+(slot-engine/template/frontend: plain tiles, plays every book event, Stake approval rules built in). Installs its packages. Play it with
 the shared local server: `cd games/_slot-engine && npm run lgs`. Guide: slot-engine/README.md.
 
 Both get the Stake compliance modules (shared/kit -> frontend/kit/stake-kit.js): currency, Space, bet restore, resume,
@@ -144,6 +145,13 @@ def slot_engine():
     for d in ('math', 'frontend', 'art/source'): (DEST / d).mkdir(parents=True, exist_ok=True)
     shutil.copytree(KIT / 'slot-engine/template/math', DEST / 'math', dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns('node_modules', '__build__', '*.log'))
+    # the starter frontend (plain HTML/CSS/JS, plays the template's book events), then the compliance bundle next to it
+    FE = KIT / 'slot-engine/template/frontend'
+    if FE.is_dir():
+        shutil.copytree(FE, DEST / 'frontend', dirs_exist_ok=True, ignore=shutil.ignore_patterns('kit', '*.log'))
+        for p in (DEST / 'frontend').rglob('*'):
+            if p.is_file() and p.suffix in ('.html', '.js', '.css', '.json') and 'kit' not in p.relative_to(DEST / 'frontend').parts:
+                rewrite(p, [('{{GAME_ID}}', gid), ('{{GAME_NAME}}', NAME), ('{{GAME_FOLDER}}', slug)])
     sync_kit(DEST / 'frontend')
     for p in (DEST / 'math').rglob('*'):
         if p.is_file() and p.suffix in ('.ts', '.json', '.mjs'):
@@ -158,8 +166,10 @@ def slot_engine():
    (cascade, expandSymbols, StickySymbols). Run `cd math && npm run math` (quick test: `npm run quick`).
 2. Publish: `npm run publish` -> `upload/Math` (upload exactly that folder to Stake) + checks (RTP, ids from 0, Math SDK).
 3. Play locally: `cd games/_slot-engine && npm run lgs`, open http://localhost:7772 and press PLAY on {NAME}.
-4. Frontend: `frontend/index.html` reads the book events listed at the top of `math/src/flow.ts`.
-   The Stake compliance modules are already in `frontend/kit/stake-kit.js`.
+4. Frontend: `frontend/` is the kit's starter (plain tiles, no art): it already plays every book event listed at the top
+   of `math/src/flow.ts` in both modes. Edit `frontend/config.js` (RTP, max win, symbols, pays, mode costs: keep them
+   equal to the math), then replace the look in `style.css` / `game.js`. The Stake compliance modules are in
+   `frontend/kit/stake-kit.js`.
 5. Test and deliver: `_game-kit/CHECKLIST.md`. Guide: `_game-kit/slot-engine/README.md`.
 """)
 

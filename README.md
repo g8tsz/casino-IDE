@@ -23,19 +23,37 @@ including its own AI chat. The **Preview** button at the top right opens the gam
 
 | Part | What it does |
 |---|---|
-| **Projects sidebar** | Every game you have created with New or added with Add, scrollable. The one you are on is at the top. Other folders in the games folder are not listed. |
+| **Projects sidebar** | Every game you have created with New or added with Add, scrollable, each with a status dot (red: audit failures, amber: a step missing, green: published, frontend in place and no audit failures). Search filters projects and searches inside the open one. Panel edges drag to resize; sizes, the last view and each project's open tabs are remembered. |
 | **Overview** | The path for the current game: start, design, maths, publish, frontend, sounds, preview, audit, upload. Shows what is done and the next step. In an empty folder, "Set up this folder" copies the bundled kit and Slot Engine tools in. |
 | **Files** | Folder tree, search, and the Monaco code editor (the VS Code editor) with tabs. Ctrl+S saves. |
-| **AI chat** | One conversation per project. Claude and ChatGPT in one thread; **Auto** picks the model by the kind of job; second opinion from the other AI. **Agent** mode edits files, runs commands and generates images with your approval for each; **Ask** mode is read-only. Every reply shows its cost. Conversations last until the app is closed. |
+| **AI chat** | One saved conversation per project. Type `@name` to attach a file. **Notes** opens `STUDIO_NOTES.md`, which the AI reads when a conversation starts and again whenever it changes. Before the AI changes anything it says why and shows a diff you can accept, edit or send back. The header shows how many tokens the conversation carries; **Compact** replaces the history with a short summary. Claude and ChatGPT in one thread; **Auto** picks the model by the kind of job; second opinion from the other AI. **Agent** mode edits files, runs commands and generates images with your approval for each; **Ask** mode is read-only. Every reply shows its cost. Conversations last until the app is closed. |
 | **Maths** | Runs the simulation on this PC with a live bar per mode, then reads the published lookup tables: RTP, max win, hit rate, bonus frequency, swing, **Stake checks**, **fun rules**, and how often each win size is dealt. |
 | **Art** | Image generation with OpenAI's GPT image models: symbol sets, backgrounds, logos, characters, with a shared style line and "match this". **Make game-ready** shrinks picked images to WebP in the frontend; **Pack a sheet** makes one sprite sheet plus a JSON of frame positions (needs ffmpeg). |
 | **Sounds** | A synth: effects and a 16-step music loop maker, saved as `.ogg` or `.wav`. |
-| **Preview** (top right) | The game on the local game server in a floating window you can drag, dock, minimise or maximise. Menus: **Versions**, **Settings** (social mode, language, currency), **Local Testing** (force an outcome, bad `rgs_url`, restart the server), **Screen** (Desktop 1200×675, Laptop 1024×576, Popout S 400×225, Popout L 800×450, Mobile L 425×812, Mobile M 375×667, Mobile S 320×568), **Replay** (any book of any mode by event ID). |
-| **Audit** | Engine's approval checklist keyed by guideline ID. **Run the audit** reads code and math. **Run it too** also plays the game in a hidden window through a recording proxy: authenticate, play and end-round calls, Space bar, a zero balance, bet levels rewritten, a bad `rgs_url`, scrolling, outside requests, console errors, and a screenshot at each review size. |
+| **Preview** (top right) | The game on the local game server in a floating window you can drag, dock, minimise or maximise. Menus: **Versions**, **Settings** (social mode, language, currency), **Local Testing** (make the next round a max win, a big win or any recorded outcome by name; force a book id or payout; bad `rgs_url`; restart the server), **Screen** (Desktop 1200×675, Laptop 1024×576, Popout S 400×225, Popout L 800×450, Mobile L 425×812, Mobile M 375×667, Mobile S 320×568), **Replay** (any book of any mode by event ID, or picked by outcome). The game server loads only your projects, so it starts in seconds. |
+| **Audit** | Engine's approval checklist keyed by guideline ID. **Run the audit** reads code and math. **Run it too** also plays the game in a hidden window through a recording proxy: authenticate, play and end-round calls, Space bar, a zero balance, bet levels rewritten, a bad `rgs_url`, a replay (fetched, no wallet calls, fits at 400×225), scrolling, outside requests, console errors, and a screenshot at each review size. **Driver notes** (`studio.audit.json` in the game) tell it how to leave the intro, how to bet and where the autoplay and bonus buttons are; with those it also checks that one press of either places no bet. Every event type in the books is checked against the frontend code. |
+| **Shortcuts** | Ctrl+P opens a file by name, Ctrl+K runs a command, Ctrl+Shift+F searches the project, Ctrl+S saves, Esc closes dialogs. |
 | **Terminal** (bottom bar) | A PowerShell in the project folder. The folder and variables carry over between commands. It is line-based: full-screen programs (editors, interactive prompts) do not work in it. |
+| **Wiki** | The studio's shared knowledge as plain Markdown in `_studio-wiki` inside the games folder, laid out as an Obsidian vault (`inbox/`, `wiki/concepts`, `entities`, `sources`, `questions`, plus `index.md`, `log.md`, `hot.md`). Browse, search, add pages, check for dead links and orphans, and have the AI ingest what is in the inbox. The AI searches it (`wiki_search`) and saves lasting lessons (`wiki_save`, with a diff to approve); recent context is given to it when a conversation starts. |
+| **Status strip** | Under every chat: `[model] │ project git:(branch*)`, a context bar (green, yellow, red) with Compact, month spend against the budget, and what the AI is doing now plus what it has done this turn (`◐ Edit a.ts | ✓ read_file ×3`). |
+| **Watch a video** | The AI can watch a video file in the project or a web address (`watch_video`, or the card at the bottom of Art): evenly spread frames with timestamps plus captions when present. Needs ffmpeg; web addresses also need yt-dlp. No speech-to-text: a video without captions gives frames only. |
 | **Skills** | The studio's casino skills, shipped with the app in `skills/`. More folders can be added in Settings. |
 | **AI spend** | Cost and use per AI, per model, per kind of job and per game. Monthly budget with a warning. |
 | **Settings** | API keys, which model does which job, model and image prices, budget, approvals, fun-rule targets, folders. |
+
+## Keeping token use down
+
+- The system prompt is short (about 1,900 tokens) and identical on every request, so it is read from the prompt cache.
+- Tool results are compact: `math_stats` and `run_audit` return only what failed plus counts; `read_file` stops at 400
+  lines unless a range is asked for; command output drops progress bars and keeps the tail.
+- Project notes are sent when a conversation starts and when the file changes, not with every message.
+- Claude's thinking effort defaults to `medium` (Settings); raise it for hard problems.
+- Auto sends quick questions to the cheapest model. **Compact** in the chat header shrinks a long conversation.
+- **Prompt optimizer.** Free hints under the chat box as you type (vague words, no file named, no way to tell it is
+  done). **Improve** sends the message to a small model (Haiku 5.5 by default) that makes it clearer and shorter, and
+  shows yours and the rewrite side by side: Send this, Send mine, or Back to the box. Settings → Prompt optimizer can
+  turn it off or rewrite every message before sending. Start a message with `*` to send it exactly as typed. Each
+  rewrite is one small request and shows in AI spend as "prompt optimizer".
 
 ## Connecting the AIs
 
@@ -60,6 +78,13 @@ cache.
 - `app/`: the page. Plain JavaScript modules, no build step.
 - Data that is yours and not the repo's (settings, keys, spend ledger, audit results) lives in `%USERPROFILE%\.casino-studio`.
 
+## Credits
+
+Four features follow the approach of open-source Claude Code plugins (all MIT); the code here is our own, written for
+this app: video watching after bradautomates/claude-video, the status strip after jarrodwatts/claude-hud, the wiki
+layout after AgriciDaniel/claude-obsidian (itself after Andrej Karpathy's LLM wiki pattern), and the prompt optimizer
+after Hocine-Bourouih/claude-prompt-optimizer.
+
 ## Checks and packaging
 
 ```
@@ -78,6 +103,8 @@ when a `math-sdk-main` folder sits next to the games folder; without it that one
   bet, the bet checks stay "at risk" and say so. Text drawn on the canvas cannot be read; the screenshots are for that.
 - Fun rules are our own targets for feel, not Stake rules. Change them in Settings.
 - The Maths panel shows the dealt numbers. Risk rating and max base bet are not shown: they need Stake's own rules.
-- The local game server reads games when it starts: restart it (Preview → Local Testing) after publishing new math or
-  adding a game.
+- The local game server reads games when it starts. The preview restarts it by itself when the open project is not
+  loaded; restart it by hand (Preview → Local Testing) after publishing new math.
+- Not included: a signed installer and auto-update (they need a code-signing certificate and a release channel), and
+  swapping between the Math SDK optimizer's candidate tables from the Maths panel.
 - The preview only works on this PC.

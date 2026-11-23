@@ -69,6 +69,7 @@ function drawTabs() {
       h("span.name", p.split("/").pop()), h("button.x", { onclick: e => { e.stopPropagation(); closeTab(p) } }, "×")))
   }
   emptyEl.hidden = open.size > 0; edEl.hidden = open.size === 0
+  if (shownGame) try { localStorage.setItem("studio.tabs." + shownGame, JSON.stringify({ open: [...open.keys()], current })) } catch {}
 }
 function activate(p) {
   if (current && open.has(current)) open.get(current).viewState = editor.saveViewState()
@@ -93,7 +94,7 @@ export async function save() {
 }
 export async function openFile(path, line) {
   const { go } = await import("./main.js")
-  if (app.view !== "files") go("files")
+  if (app.view !== "files" && !restoring) go("files")
   await ready
   if (!open.has(path)) {
     const f = await api.get("/fs/read", { path })
@@ -118,6 +119,14 @@ export const context = () => {
   return { file: current, selection: sel }
 }
 
+async function restoreTabs() {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem("studio.tabs." + shownGame) || "null") } catch {}
+  restoring = true
+  for (const p of saved?.open || []) if (!open.has(p)) await openFile(p).catch(() => {})
+  restoring = false
+  if (saved?.current && open.has(saved.current)) activate(saved.current); else drawTabs()
+}
+let restoring = false
 let readyResolve
 const ready = new Promise(r => { readyResolve = r })
 let shownGame = null
@@ -134,7 +143,14 @@ export async function render(el, arg) {
   built = true; readyResolve()
   shownGame = app.game
   await drawTree()
+  await restoreTabs()
 }
 export async function show() {
-  if (built && shownGame !== app.game) { shownGame = app.game; await drawTree() }
+  if (built && shownGame !== app.game) {
+    // Another project: its own tabs come back. Tabs with unsaved edits stay open so nothing is lost.
+    for (const [p, f] of [...open]) if (f.model.getValue() === f.saved) { f.model.dispose(); open.delete(p); if (current === p) current = null }
+    shownGame = app.game
+    if (!current) editor.setModel(null)
+    await drawTree(); await restoreTabs()
+  }
 }

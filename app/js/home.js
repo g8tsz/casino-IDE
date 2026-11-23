@@ -7,6 +7,17 @@ import * as api from "./api.js"
 import { watchJob, reloadGames } from "./main.js"
 import { toast } from "./ui.js"
 
+// Tools the app relies on: shown only when something is missing.
+let toolsCache = null
+async function toolsCard(el) {
+  const holder = h("div"); el.append(holder)
+  toolsCache ||= await api.get("/tools").catch(() => null)
+  const missing = (toolsCache || []).filter(t => !t.ok && !["cargo", "pnpm"].includes(t.name)), optional = (toolsCache || []).filter(t => !t.ok && ["cargo", "pnpm"].includes(t.name))
+  if (!missing.length) return
+  holder.append(h("div.banner.warn", { style: { marginBottom: "12px" } }, h("div", h("b", "Missing on this PC: " + missing.map(t => t.name).join(", ")), missing.map(t => h("div", `${t.name}: ${t.why}.`)),
+    optional.length ? h("div.muted", "Also not found, only needed for some games: " + optional.map(t => `${t.name} (${t.why.toLowerCase()})`).join("; ") + ".") : null)))
+}
+
 export function render(el) {
   el.append(h("h2", app.game || "Casino Studio"), h("div.sub", app.game ? "Where this game stands, and what to do next." : "Open a project in the sidebar, or start a new one."))
   if (!app.state.workspaceOk) el.append(h("div.banner.warn", { style: { marginBottom: "12px" } }, h("div", h("b", "Point Casino Studio at your games folder"), `${app.state.workspace} has no _game-kit folder, so New game, Maths runs and Play will not work from here.`), h("div.grow"),
@@ -14,10 +25,12 @@ export function render(el) {
       try { const r = await api.post("/workspace/setup"); if (r.id) await watchJob(r.id, "Set up game tools"); toast("This folder is ready for games."); await reloadGames(app.game) } catch (e) { toast(e.message, 6000) }
     } }, "Set up this folder"), h("button.btn", { onclick: () => go("settings") }, "Pick another folder")))
   if (!app.game || !app.info) {
+    toolsCard(el)
     el.append(h("div.card.stack", h("div", "Everything needed to take a slot or burst game from an idea to a Stake upload lives here: files, AI, maths, sounds, play and audit."),
       h("div.row", h("button.btn.primary", { onclick: newGameDialog }, "New game"), h("span.muted", app.state.games.length ? `${app.state.games.length} game${app.state.games.length > 1 ? "s" : ""} in the app` : "No projects yet. Start one, or use Add in the Projects sidebar for a game folder you already have."))))
     return
   }
+  toolsCard(el)
   const i = app.info, s = i.steps
   const steps = [
     ["Start", true, `Folder ${i.id}, family: ${i.family}.`, null],

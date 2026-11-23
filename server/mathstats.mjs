@@ -34,6 +34,17 @@ export const DEFAULT_FUN = {
 
 const cache = new Map()
 const PLAIN = /^\d+$/
+// The payout column of a lookup table as one fingerprint, to compare two tables without holding them in memory.
+async function payoutPrint(file) {
+  let h = 2166136261, n = 0
+  for await (const line of readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity })) {
+    if (!line) continue
+    const v = line.slice(line.lastIndexOf(",") + 1).trim()
+    for (let i = 0; i < v.length; i++) { h ^= v.charCodeAt(i); h = Math.imul(h, 16777619) }
+    h ^= 44; h = Math.imul(h, 16777619); n++
+  }
+  return n + ":" + (h >>> 0)
+}
 // lookUpTableSegmented_<mode>.csv from the Slot Engine build: id, criteria, base game win, free game win.
 async function readSegments(file) {
   const rows = []
@@ -129,6 +140,10 @@ export async function analyze(publishDir, funOverrides, buildDirs = []) {
     }
     const segFile = [...buildDirs, publishDir, path.dirname(publishDir)].map(d => path.join(d, `lookUpTableSegmented_${m.name}.csv`)).find(f => fs.existsSync(f))
     if (m.weights && fs.existsSync(tableFile)) Object.assign(mode, await readTable(tableFile, cost, segFile))
+    // Math SDK trap: publish_files/lookUpTable_<mode>_0.csv is not rewritten when simulations are re-run, so it can
+    // describe the previous books. The freshly simulated table sits in ../lookup_tables.
+    const fresh = [path.join(publishDir, "..", "lookup_tables", `lookUpTable_${m.name}.csv`), ...buildDirs.map(d => path.join(d, "lookup_tables", `lookUpTable_${m.name}.csv`))].find(f => fs.existsSync(f))
+    if (fresh && mode.rows) { try { mode.stale = (await payoutPrint(fresh)) !== (await payoutPrint(tableFile)) } catch {} }
     result.modes.push(mode)
   }
   const withTable = result.modes.filter(m => m.rows)
@@ -141,6 +156,7 @@ export async function analyze(publishDir, funOverrides, buildDirs = []) {
     check(result.stake, "weights", "Rows are three plain whole numbers; weights are 0 or more", m.weightsOk && !m.badLines, m.badLines ? m.badLines + " rows with spaces, decimals or missing values" : "", m.name)
     check(result.stake, "pays", "At least one round that can be dealt pays something", m.paysSomething && m.totalWeight > 0, m.totalWeight > 0 ? (m.paysSomething ? "" : "every round with a weight pays 0: Engine rejects the mode") : "all weights are 0", m.name)
     check(result.stake, "cost", "Cost is 1 or more", m.cost >= 1, m.cost + "x", m.name)
+    if (m.stale !== undefined) check(result.stake, "stale", "Optimized table matches the latest simulation", !m.stale, m.stale ? "the published table's payouts differ from lookup_tables/: re-run the optimization (or delete the old _0.csv), or publishing fails" : "", m.name)
   }
   if (withTable.length > 1) {
     const rtps = withTable.map(m => m.rtp), spread = Math.max(...rtps) - Math.min(...rtps)

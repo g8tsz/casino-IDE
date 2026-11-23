@@ -25,13 +25,13 @@ async function smallestWin(publishDir) {
   try {
     const index = JSON.parse(fs.readFileSync(path.join(publishDir, "index.json"), "utf8"))
     const base = index.modes.find(m => Number(m.cost) === 1) || index.modes[0]
-    let best = Infinity, n = 0
+    let best = Infinity, bestId = 0, n = 0
     for await (const line of readline.createInterface({ input: fs.createReadStream(path.join(publishDir, base.weights)) })) {
-      const v = Number(line.split(",")[2]); if (v > 0 && v < best) best = v
+      const p = line.split(","), v = Number(p[2]); if (v > 0 && Number(p[1]) > 0 && v < best) { best = v; bestId = n }
       if (++n > 200000) break
     }
-    return { mode: base.name, payout: Number.isFinite(best) ? best / 100 : null }
-  } catch { return { mode: "base", payout: null } }
+    return { mode: base.name, payout: Number.isFinite(best) ? best / 100 : null, event: bestId }
+  } catch { return { mode: "base", payout: null, event: 0 } }
 }
 
 export async function run(gameId, { lgs, self, onProgress = () => {} }) {
@@ -53,8 +53,17 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
   }
   const url = (s, extra = {}) => { const q = new URLSearchParams(s.q); for (const [k, v] of Object.entries(extra)) q.set(k, v); return `${s.base}?${q}` }
   // Get past any intro (click), then bet with the Space bar twice.
-  // The first press often only closes the intro screen, so every betting check uses the same three presses.
-  const bet = [{ type: "wait", ms: 6000 }, { type: "click" }, { type: "wait", ms: 1500 }, { type: "space", name: "space1" }, { type: "wait", ms: 5000 }, { type: "space", name: "space2" }, { type: "wait", ms: 6000 }, { type: "space", name: "space3" }, { type: "wait", ms: 6000 }]
+  // Driver notes (<game>/studio.audit.json) say how to drive this game: how to leave the intro, how to bet, and where
+  // the autoplay and bonus buttons are (positions are fractions of the window: [0.5, 0.9] is centre-bottom).
+  const notes = readNotes(gameId)
+  const act = (a, name) => !a ? null : a.key ? { type: "space", name } : Array.isArray(a.click) ? { type: "click", x: a.click[0], y: a.click[1], name } : a.wait ? { type: "wait", ms: a.wait } : null
+  const intro = Array.isArray(notes.intro) ? notes.intro.map(a => act(a)).filter(Boolean) : [{ type: "wait", ms: 6000 }, { type: "click" }, { type: "wait", ms: 1500 }]
+  const betBySpace = !notes.bet || !!notes.bet.key
+  const press = n => act(notes.bet, "space" + n) || { type: "space", name: "space" + n }
+  const pause = notes.waitAfterBet || 6000
+  // Without notes the first press often only closes the intro screen, so every betting check uses the same three presses.
+  const bet = notes.bet || notes.intro ? [...intro, press(1), { type: "wait", ms: pause }, press(2), { type: "wait", ms: pause }]
+    : [...intro, press(1), { type: "wait", ms: 5000 }, press(2), { type: "wait", ms: 6000 }, press(3), { type: "wait", ms: 6000 }]
 
   onProgress("Opening sessions on the local game server")
   const S = {
@@ -66,6 +75,8 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
     small: await session("normal"), large: await session("normal"), mobile: await session("normal"),
     social: await session("normal", { social: true }),
   }
+  if (notes.autoplay) S.autoplay = await session("normal")
+  if (notes.bonus) S.bonus = await session("normal")
   const visits = [
     { name: "lose", url: url(S.lose), width: 1024, height: 576, actions: [...bet, { type: "shot", name: "laptop-1024x576" }, { type: "probe", name: "page" }] },
     S.win && { name: "win", url: url(S.win), width: 1024, height: 576, actions: [{ type: "wait", ms: 6000 }, { type: "click" }, { type: "wait", ms: 1500 }, { type: "space", name: "space1" }, { type: "wait", ms: 14000 }, { type: "shot", name: "after-win" }] },
@@ -77,6 +88,14 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
     { name: "mobile", url: url(S.mobile, { device: "mobile" }), width: 425, height: 812, mobile: true, actions: [{ type: "wait", ms: 6000 }, { type: "click" }, { type: "wait", ms: 1500 }, { type: "shot", name: "mobile-425x812" }, { type: "probe", name: "page" }] },
     { name: "social", url: url(S.social), width: 1024, height: 576, actions: [{ type: "wait", ms: 6000 }, { type: "click" }, { type: "wait", ms: 1500 }, { type: "shot", name: "social-mode" }, { type: "probe", name: "page" }] },
   ].filter(Boolean)
+  // One press of autoplay, and one press of the bonus button: neither may place a bet.
+  if (notes.autoplay) visits.push({ name: "autoplay", url: url(S.autoplay), width: 1024, height: 576, actions: [...intro, act(notes.autoplay, "press"), { type: "wait", ms: 4000 }, { type: "shot", name: "autoplay-one-press" }] })
+  if (notes.bonus) visits.push({ name: "bonus", url: url(S.bonus), width: 1024, height: 576, actions: [...intro, act(notes.bonus, "press"), { type: "wait", ms: 4000 }, { type: "shot", name: "bonus-one-press" }] })
+  // A replay of a winning book: no session, so no wallet call may be made.
+  const replayUrl = `${lgs.web}/play/${gameId}/index.html?` + new URLSearchParams({ replay: "true", game: gameId, version: "1", mode: win.mode || "base", event: String(win.event || 0), rgs_url: self, currency: "USD", amount: "1000000", lang: "en", device: "desktop", social: "false" })
+  visits.push({ name: "replay", url: replayUrl, width: 1024, height: 576, actions: [{ type: "wait", ms: 7000 }, { type: "shot", name: "replay-loaded" }, { type: "probe", name: "loaded" }, { type: "click" }, { type: "wait", ms: 9000 }, { type: "shot", name: "replay-after-play" }, { type: "probe", name: "page" }] })
+  visits.push({ name: "replaySmall", url: replayUrl, width: 400, height: 225, actions: [{ type: "wait", ms: 7000 }, { type: "shot", name: "replay-400x225" }, { type: "probe", name: "page" }] })
+  proxy.openReplay({ target: lgs.rgs })
   const jobFile = path.join(outDir, "job.json")
   fs.writeFileSync(jobFile, JSON.stringify({ out: outDir, visits }))
 
@@ -91,6 +110,7 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
     child.on("error", reject)
     child.on("close", code => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error("The game runner stopped early. " + err.slice(-300))) })
   })
+  const replayCalls = proxy.closeReplay()?.calls || []
   const result = JSON.parse(fs.readFileSync(path.join(outDir, "result.json"), "utf8"))
   if (result.done !== result.of) throw new Error(`The game runner finished only ${result.done} of ${result.of} checks.`)
   const V = Object.fromEntries(result.visits.map(v => [v.name, v]))
@@ -117,7 +137,7 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
     const b = plays[0].body || {}
     const okBody = b.sessionID && b.amount != null && b.mode
     set("183", okBody ? "PASS" : "FAIL", okBody ? `Ran it: a bet sent /wallet/play with amount ${b.amount} and mode "${b.mode}", answered ${plays[0].status}.` : `Ran it: /wallet/play was sent without ${!b.sessionID ? "sessionID" : b.amount == null ? "amount" : "mode"}.`, okBody ? "" : "Send { sessionID, amount, mode }.", [shot("laptop-1024x576")])
-    set("228", playsAfterSpace.length ? "PASS" : "FAIL", playsAfterSpace.length ? `Ran it: pressing Space sent ${playsAfterSpace.length} play request(s).` : "Ran it: bets went out, but none followed a Space press.", playsAfterSpace.length ? "" : "Bind Space on window/document to the bet action.")
+    if (betBySpace) set("228", playsAfterSpace.length ? "PASS" : "FAIL", playsAfterSpace.length ? `Ran it: pressing Space sent ${playsAfterSpace.length} play request(s).` : "Ran it: bets went out, but none followed a Space press.", playsAfterSpace.length ? "" : "Bind Space on window/document to the bet action.")
     // Forced 0x rounds: no end-round may be sent.
     const zeroRounds = plays.filter(c => c.response?.payoutMultiplier === 0)
     if (zeroRounds.length) set("221", ends.length ? "FAIL" : "PASS", ends.length ? `Ran it: ${zeroRounds.length} round(s) paid 0x and the game still sent ${ends.length} /wallet/end-round.` : `Ran it: ${zeroRounds.length} round(s) paid 0x and no /wallet/end-round was sent.`, ends.length ? "Only send end-round when payoutMultiplier > 0." : "")
@@ -158,6 +178,26 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
   const it77 = report.items.find(i => i.id === "77")
   if (words.length) set("77", "FAIL", `Ran it with social=true: the page still shows ${words.join(", ")}.`, "Route these labels through the social wording switch.", [shot("social-mode")])
   else if (it77 && it77.verdict !== "FAIL") { it77.shots = [shot("social-mode")].filter(Boolean); it77.ran = true; it77.found += " Ran it with social=true: no restricted word in the page's HTML text (canvas text is in the screenshot)." }
+  // Autoplay and bonus: one press must not bet (needs their positions in the driver notes).
+  for (const [key, id, what] of [["autoplay", "104", "autoplay"], ["bonus", "31", "the bonus button"]]) {
+    if (!S[key]) continue
+    const p = of(C[key], "/wallet/play")
+    set(id, p.length ? "FAIL" : "PASS", p.length ? `Ran it: one press of ${what} sent ${p.length} /wallet/play request(s) straight away.` : `Ran it: one press of ${what} sent no /wallet/play. The screenshot shows what opened.`,
+      p.length ? "The first press must open a panel or confirmation that shows the cost; only the confirm may bet." : "Check the screenshot shows settings or a confirmation with the cost.", [shot(key + "-one-press")])
+  }
+  // Replay.
+  {
+    const fetched = replayCalls.filter(c => c.path.startsWith("/bet/replay/")), wallet = replayCalls.filter(c => c.wallet)
+    const shots = [shot("replay-loaded"), shot("replay-after-play")]
+    if (!fetched.length) set("171", "FAIL", "Ran it: opened a replay URL and the game never requested /bet/replay from the rgs_url it was given.", "With replay=true, GET {rgs_url}/bet/replay/{game}/{version}/{mode}/{event} and play that book.", shots)
+    else if (wallet.length) set("171", "FAIL", `Ran it: the replay made ${wallet.length} wallet call(s) (${[...new Set(wallet.map(c => c.path))].join(", ")}). A replay has no session.`, "Make no wallet calls in replay mode.", shots)
+    else set("171", "NEEDS A HUMAN", `Ran it: the replay of ${win.mode} event ${win.event} was fetched and no wallet call was made. Whether it plays correctly is in the screenshots.`, "Look at the two screenshots: a Play button first, then the finished round with its result left on screen and no betting controls.", shots)
+    const text = (V.replay?.probes.page?.text || "") + " " + (V.replay?.probes.loaded?.text || "")
+    const it172 = report.items.find(i => i.id === "172")
+    if (fetched.length && it172) { it172.ran = true; it172.shots = shots.filter(Boolean); if (/1\.00/.test(text)) { it172.verdict = "PASS"; it172.found = "Ran it with amount=1000000 and currency=USD: the page shows 1.00." } else it172.found += " Ran it: 1.00 was not found in the page's HTML text; check the screenshots for the bet amount." }
+    const small = V.replaySmall?.probes.page
+    if (small) set("243", small.scrollW > small.innerW + 1 || small.scrollH > small.innerH + 1 ? "FAIL" : "NEEDS A HUMAN", small.scrollW > small.innerW + 1 || small.scrollH > small.innerH + 1 ? "Ran it: the replay is larger than the window at 400x225, so it scrolls." : "Ran it: the replay fits at 400x225 without scrolling.", "Check the screenshot: the replay is readable and its controls are usable at this size.", [shot("replay-400x225")])
+  }
   // Outside hosts and console errors seen while running.
   const outside = [...new Map(result.visits.filter(v => v.name !== "bad").flatMap(v => v.outside).map(o => [o.url, o])).values()]
   if (outside.length) set("static", "FAIL", `Ran it: the game requested ${outside.length} outside URL(s): ${outside.slice(0, 4).map(o => o.url).join(", ")}.`, "Bundle these files into the build.")
@@ -170,4 +210,15 @@ export async function run(gameId, { lgs, self, onProgress = () => {} }) {
   report.betPlaced = plays.length > 0
   return auditor.store(report)
 }
+// Driver notes are optional. A missing or broken file means the defaults.
+export const notesPath = gameId => `${gameId}/studio.audit.json`
+function readNotes(gameId) { try { return JSON.parse(fs.readFileSync(ws.resolve(notesPath(gameId)), "utf8")) } catch { return {} } }
+export const NOTES_TEMPLATE = JSON.stringify({
+  "_help": "How the audit drives this game. Positions are fractions of the window: [0.5, 0.5] is the centre, [0.9, 0.9] is bottom-right. Delete what you do not need.",
+  intro: [{ wait: 6000 }, { click: [0.5, 0.5] }, { wait: 1500 }],
+  bet: { key: "Space" },
+  waitAfterBet: 6000,
+  autoplay: { click: [0.8, 0.92] },
+  bonus: { click: [0.1, 0.92] },
+}, null, 2)
 export const shotFile = (gameId, name) => path.join(settings.DATA_DIR, "audits", gameId + "-shots", String(name).replace(/[^a-z0-9-]/gi, "") + ".png")

@@ -64,7 +64,7 @@ input[type=checkbox] { accent-color: var(--blue); width: 15px; height: 15px; }
 #projects .empty { color: var(--faint); font-size: 12px; padding: 6px; }
 .proj { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r); cursor: pointer; color: #cfd0cf; }
 .proj:hover { background: var(--raise); } .proj.on { background: #24344f; color: #e3eeff; }
-.proj i { width: 7px; height: 7px; border-radius: 2px; background: var(--faint); flex: none; } .proj.on i { background: var(--gold); }
+.proj i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
 .proj .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .proj .x { border: 0; background: none; color: var(--faint); cursor: pointer; visibility: hidden; padding: 0 2px; } .proj:hover .x { visibility: visible; } .proj .x:hover { color: var(--bad); }
 .projname { font-weight: 600; padding: 0 4px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -145,6 +145,9 @@ td.num, th.num { text-align: right; }
 .note { color: var(--warn); font-size: 12px; } .usage { color: var(--faint); font-size: 11px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .chatfoot { border-top: 1px solid var(--line); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .chatfoot textarea { width: 100%; resize: none; height: 68px; }
+.prompthints { font-size: 11px; color: var(--muted); line-height: 1.5; }
+.optcard textarea { width: 100%; resize: vertical; font: inherit; }
+.optold { white-space: pre-wrap; color: var(--muted); border-left: 2px solid var(--line); padding-left: 8px; max-height: 140px; overflow: auto; }
 .chips { display: flex; gap: 4px; flex-wrap: wrap; }
 .chipx { border: 1px solid var(--line2); border-radius: 20px; padding: 1px 8px; font-size: 11px; color: var(--muted); cursor: pointer; background: none; }
 .chipx:hover { color: var(--bad); border-color: #8a433c; }
@@ -252,3 +255,32 @@ canvas.wave { width: 100%; height: 90px; background: var(--bg); border: 1px soli
 .pane table { display: block; overflow-x: auto; max-width: 100%; }
 .pane table td, .pane table th { white-space: nowrap; padding-right: 16px; }
 @media (max-width: 1250px) { #chat { width: 320px; } #side { width: 170px; } .side { width: 180px; } }
+
+/* resize handles */
+.vsplit { width: 5px; margin: 0 -2px; cursor: col-resize; flex: none; z-index: 3; touch-action: none; }
+.vsplit:hover, body.dragging .vsplit:active { background: var(--blue); opacity: .5; }
+.hsplit { height: 5px; margin-top: -3px; cursor: row-resize; flex: none; touch-action: none; }
+.hsplit:hover { background: var(--blue); opacity: .5; }
+body.dragging { user-select: none; } body.dragging iframe { pointer-events: none; }
+#output:not(.closed) { height: var(--out-h, 220px); }
+/* project status */
+.proj i.done { background: var(--ok); } .proj i.fail { background: var(--bad); } .proj i.part { background: var(--warn); }
+.proj.on i.none { background: var(--gold); }
+/* quick open, command list, @file suggestions */
+.dialog.palette { width: min(620px, 92vw); padding: 12px; align-self: start; margin-top: 12vh; }
+.plist { max-height: 46vh; overflow-y: auto; margin-top: 8px; }
+.pitem { display: flex; justify-content: space-between; gap: 14px; padding: 6px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.pitem span:first-child { overflow: hidden; text-overflow: ellipsis; } .pitem .faint { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.pitem:hover { background: var(--raise); } .pitem.on { background: #24344f; }
+.suggest { border: 1px solid var(--line2); border-radius: var(--r); background: var(--bg); max-height: 190px; overflow-y: auto; }
+
+/* status strip (HUD) */
+.hud { flex: none; border-top: 1px solid var(--line); padding: 5px 10px 4px; font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.55; }
+.hline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hline b { color: var(--blue); font-weight: 600; }
+.hline .sep { color: var(--faint); margin: 0 6px; } .hline .git { color: var(--gold); } .hline .run { color: var(--text); }
+.hbar { display: inline-block; width: 70px; height: 7px; background: #262b34; border-radius: 2px; vertical-align: middle; overflow: hidden; }
+.hbar i { display: block; height: 100%; } .hbar i.g { background: var(--ok); } .hbar i.y { background: var(--gold); } .hbar i.r { background: var(--bad); }
+.hud .link { font-family: inherit; font-size: inherit; }
+/* wiki */
+.wikibody { max-width: 760px; line-height: 1.6; } .wikibody a { color: var(--blue); text-decoration: none; } .wikibody a:hover { text-decoration: underline; }
+.wikibody a.deadlink { color: var(--warn); border-bottom: 1px dashed var(--warn); }

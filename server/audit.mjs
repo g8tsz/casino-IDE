@@ -7,6 +7,7 @@ import path from "node:path"
 import * as ws from "./workspace.mjs"
 import * as settings from "./settings.mjs"
 import { analyze } from "./mathstats.mjs"
+import { eventTypes } from "./books.mjs"
 import { CURRENCIES, SOCIAL_CURRENCIES, LANGUAGES, example } from "../app/js/currencies.js"
 
 const TEXT_EXT = new Set([".html", ".htm", ".js", ".mjs", ".ts", ".svelte", ".jsx", ".tsx", ".css", ".json"])
@@ -310,6 +311,22 @@ export async function audit(gameId) {
       failed.length ? failed.map(c => (c.mode ? c.mode + ": " : "") + c.label + (c.detail ? " (" + c.detail + ")" : "")).join("; ") : `${math.stake.length} checks pass across ${math.modes.length} mode(s).`,
       failed.length ? "Open the Maths panel for this game." : "")
   } else add("math", "Also worth checking", "Math files pass the Stake checks", "FAIL", "No published math (index.json) found for this game.", "Run the math and publish it from the Maths panel.")
+  // Every event type in the books must be handled by the frontend, or that part of a round silently does not show.
+  if (math && info.publish) {
+    let index = null; try { index = JSON.parse(fs.readFileSync(path.join(ws.resolve(info.publish), "index.json"), "utf8")) } catch {}
+    const seen = new Map(); let unread = null
+    for (const m of index?.modes || []) {
+      const r = await eventTypes(path.join(ws.resolve(info.publish), m.events))
+      if (r.error) { unread = r.error; continue }
+      for (const t of r.types) seen.set(t.type, [...(seen.get(t.type) || []), m.name])
+    }
+    if (seen.size) {
+      const missing = [...seen.keys()].filter(t => !new RegExp(`['"\`]${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}['"\`]`).test(allText) && !new RegExp(`\\b${t}\\s*[:(]`).test(allText))
+      add("events", "Also worth checking", "Every book event is handled by the frontend", missing.length ? "AT RISK" : "PASS",
+        missing.length ? `The books contain event types the frontend never names: ${missing.map(t => `${t} (${[...new Set(seen.get(t))].join(", ")})`).join("; ")}.` : `All ${seen.size} event types in the books (${[...seen.keys()].join(", ")}) appear in the frontend code.`,
+        missing.length ? "Add a handler for each, or the player never sees that part of the round. Sampled from the first 4,000 books of each mode." : "")
+    } else if (unread) add("events", "Also worth checking", "Every book event is handled by the frontend", "AT RISK", "The books could not be read: " + unread, "Re-publish the math (the kit's repack step fixes books Node cannot read).")
+  }
   return finish(report)
 }
 

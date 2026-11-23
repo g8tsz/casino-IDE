@@ -14,7 +14,7 @@ const KINDS = {
   "Character": { size: "1024x1536", transparent: true, tail: "Full-body game mascot, clear pose, clean edges, no text, no background.", items: "mascot_idle: the mascot standing ready\nmascot_win: the mascot celebrating" },
 }
 const s = { kind: "Symbol set", style: "", items: KINDS["Symbol set"].items, size: "1024x1024", transparent: true, quality: "", where: "art", reference: "" }
-let running = false
+let running = false, vidSrc, vidAsk
 const picked = new Set()
 
 export async function render(el) {
@@ -100,6 +100,10 @@ export async function render(el) {
       h("div.row", size, h("label.row", { style: { gap: "5px" } }, h("input", { type: "checkbox", checked: s.transparent, onchange: e => { s.transparent = e.target.checked } }), "Transparent background"), quality, h("span.muted", "Save to"), where),
       h("div.row", runBtn, h("span.muted", `Model ${app.state.settings.imageModel}. One request per line; nothing is overwritten.`), h("div.grow"), refNote,
         h("button.btn", { onclick: () => chat.ask(`Write the art list for ${app.game}: read the game's math and rules to learn its real symbols, then give me one line per image as "file_name: description" plus one shared style line. If I say go, generate them with generate_image into ${app.game}/art/generated (transparent for symbols).`, { kind: "code", skills: ["slot-vfx-artist"] }) }, "Ask AI to plan the art"))),
-    h("h3", "Generated"), readyRow, gallery))
+    h("h3", "Generated"), readyRow, gallery,
+    h("div.card.stack", { style: { marginTop: "8px" } }, h("h3", "Have the AI watch a video"),
+      h("div.muted", "A recording of this game, or a reference clip, as a file in the project folder or a web address. The AI gets frames with timestamps and any captions. Use it to learn pacing and feature flow, not to copy another game's look."),
+      h("div.row", (vidSrc = h("input", { type: "text", placeholder: `${app.game}/art/reference.mp4  or  https://…`, style: { flex: 1, minWidth: "260px" } })), (vidAsk = h("input", { type: "text", placeholder: "What should it look for?", style: { flex: 1, minWidth: "220px" } })),
+        h("button.btn", { onclick: () => { if (!vidSrc.value.trim()) return toast("Give a video file or address first."); chat.ask(`Watch the video ${vidSrc.value.trim()} with watch_video and tell me: ${vidAsk.value.trim() || "how the game plays: the base loop, features and how they trigger, pacing of wins, and UI layout, with timestamps"}.`, { send: true, kind: "code", label: `Watch ${vidSrc.value.trim()}` }) } }, "Watch")))))
   drawRef(); drawGallery()
 }

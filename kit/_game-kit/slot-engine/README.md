@@ -25,6 +25,29 @@ cd ../../_slot-engine && npm run lgs   # play it at http://localhost:7772
 Book events (amounts are x the bet): `reveal`, `sticky`, `clusterWin`, `tumble`, `spinWin`, `fsTrigger`, `fsSpin`,
 `fsRetrigger`, `fsEnd`, `finalWin`. The frontend reads them; see the comment at the top of `src/flow.ts`.
 
+## Starter frontend
+
+`template/frontend/` is copied to `games/<folder>/frontend/` (`{{GAME_NAME}}`, `{{GAME_ID}}`, `{{GAME_FOLDER}}` filled in), next to
+`kit/stake-kit.js`. Plain HTML/CSS/JS, no build step, no art, about 120 KB with the kit: the game is playable right after
+`npm run publish` (`cd games/_slot-engine && npm run lgs -- <folder>`, restart it after the first publish).
+
+| File | Holds |
+|---|---|
+| `config.js` | **edit first**: RTP and max win per mode, mode names and costs, symbols (tile text, colour, pays), scatter tables, autoplay counts, animation times. Must equal the math; the rules page, bonus confirmation and balance check read from it |
+| `game.js` | launch params, RGS calls, one handler per book event (`EVENTS`), board animation, autoplay, bonus buy, rules page, replay, resume |
+| `style.css` | layout for 1200x675 down to 400x225 (buttons beside the board) and phones (buttons under it); lines marked KEEP are approval rules |
+| `index.html` | the page; loads `kit/stake-kit.js`, `config.js`, `game.js` |
+
+What it already does for approval: `sessionID` / `rgs_url` / `lang` / `currency` / `device` / `social` / `demo` from the URL;
+authenticate on load; bet levels and default from authenticate; `config.jurisdiction` switches; balance check before every
+play; end-round only when `round.active`; resume dialog for an open round; RGS errors as text; currency through the kit's
+table; Space = spin; autoplay settings and bonus confirmation before any play; sound toggle; rules with RTP, max win, pays,
+modes, controls and the disclaimer; social wording; replay (`replay=true&game=&version=&mode=&event=`) with Play / Play again.
+
+When the math changes: a new book event needs a handler in `EVENTS` (unknown types are skipped), new symbols or modes go
+in `config.js`, and the rules text in `rulesHtml()` must still describe how the game pays. Then run the checks in
+`_game-kit/CHECKLIST.md`.
+
 ## Rules that save time
 
 - Every rare criteria needs an easy way to happen, or the simulation stalls (it retries until the criteria is met):

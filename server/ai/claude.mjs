@@ -77,7 +77,9 @@ export async function turn({ model, system, history, allowWrite, useTools = true
         continue
       }
       const r = await runTool(call.name, call.input)
-      results.push({ type: "tool_result", tool_use_id: call.id, content: r.text, ...(r.error ? { is_error: true } : {}) })
+      // Pictures a tool returned (video frames) go to the model as image blocks, each after its timestamp.
+      const content = r.images?.length ? [{ type: "text", text: r.text }, ...r.images.flatMap(im => [{ type: "text", text: `Frame at ${im.label}:` }, { type: "image", source: { type: "base64", media_type: im.media_type, data: im.data } }])] : r.text
+      results.push({ type: "tool_result", tool_use_id: call.id, content, ...(r.error ? { is_error: true } : {}) })
     }
     history.push({ role: "user", content: results })   // all results in one message
   }

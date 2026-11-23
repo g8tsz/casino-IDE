@@ -73,5 +73,5 @@ export async function getRef(name, ref) {
 }
 // Short index that goes in the AI system prompt (stable order, so the prompt cache holds).
 export async function index() {
-  return (await all()).filter(s => s.casino).map(s => `- ${s.name}: ${s.description.replace(/\s+/g, " ").slice(0, 180)}`).join("\n")
+  return (await all()).filter(s => s.casino).map(s => `- ${s.name}: ${s.description.replace(/\s+/g, " ").replace(/^(Use when|Invoke when)\s+/i, "").slice(0, 95)}`).join("\n")
 }

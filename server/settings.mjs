@@ -26,7 +26,7 @@ const FILE = path.join(DATA_DIR, "settings.json")
 // Prices are USD per 1M tokens. Claude prices: Anthropic price list cached 2026-11-03.
 // OpenAI prices are starting values only: check them against your OpenAI price page and edit in Settings.
 export const DEFAULT_MODELS = [
-  { id: "claude-opus-5-5", provider: "claude", label: "Claude Opus 5.5", in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5 },
+  { id: "claude-opus-5-5", provider: "claude", label: "Claude Opus 5.5", window: 1000000, in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5 },
   { id: "claude-fable-5-2", provider: "claude", label: "Claude Fable 5.2", in: 8, out: 40, cacheRead: 0.2, cacheWrite: 10 },
   { id: "claude-sonnet-5-5", provider: "claude", label: "Claude Sonnet 5.5", in: 2, out: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   { id: "claude-haiku-5-5", provider: "claude", label: "Claude Haiku 5.5", in: 0.1, out: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
@@ -47,11 +47,14 @@ const DEFAULTS = {
     text: "claude-sonnet-5-5",
     quick: "claude-haiku-5-5",
   },
-  effort: "high",
+  effort: "medium",        // thinking depth for Claude: medium is the cost-saving default; raise it for hard problems
   monthlyBudget: 0,         // USD; 0 = no limit shown
   autoApproveWrites: false,
   autoApproveCommands: false,
   funRules: null,           // overrides for math fun rules
+  // Prompt optimizer: "off", "button" (free hints + an Improve button), or "ask" (every message is rewritten by the
+  // small model and shown to you before it is sent). Start a message with * to send it as typed.
+  promptOptimizer: { mode: "button", model: "claude-haiku-5-5" },
   imageModel: "gpt-image-2.5-sunburst",   // OpenAI image model for the Art panel and the generate_image tool
   imageQuality: "medium",
   imagePrices: null,        // { textIn, imageIn, imageOut } USD per 1M tokens; null = cost shown as not priced
@@ -66,7 +69,7 @@ export function load() {
   if (cache) return cache
   let saved = {}
   try { saved = JSON.parse(fs.readFileSync(FILE, "utf8")) } catch {}
-  cache = { ...DEFAULTS, ...saved, routes: { ...DEFAULTS.routes, ...(saved.routes || {}) } }
+  cache = { ...DEFAULTS, ...saved, routes: { ...DEFAULTS.routes, ...(saved.routes || {}) }, promptOptimizer: { ...DEFAULTS.promptOptimizer, ...(saved.promptOptimizer || {}) } }
   if (!Array.isArray(cache.models) || !cache.models.length) cache.models = DEFAULT_MODELS
   return cache
 }

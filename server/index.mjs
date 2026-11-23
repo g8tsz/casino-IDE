@@ -13,12 +13,15 @@ import * as skills from "./skills.mjs"
 import * as auditor from "./audit.mjs"
 import { analyze, DEFAULT_FUN } from "./mathstats.mjs"
 import * as chat from "./ai/chat.mjs"
+import * as promptopt from "./ai/promptopt.mjs"
 import * as claude from "./ai/claude.mjs"
 import * as openai from "./ai/openai.mjs"
 import * as images from "./ai/images.mjs"
 import * as imgtools from "./imgtools.mjs"
 import * as rgsproxy from "./rgsproxy.mjs"
 import * as auditrun from "./auditrun.mjs"
+import * as books from "./books.mjs"
+import * as wiki from "./wiki.mjs"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const APP = path.resolve(HERE, "..", "app")
@@ -75,6 +78,7 @@ function verifyCommand(game) {
   if (!fs.existsSync(script)) throw new Error("verify_publish.py was not found in _slot-engine.")
   return { command: `python "${script}" "${ws.resolve(info.publish)}"`, cwd: ws.root() }
 }
+let lgsGames = null      // which games the game server we started has loaded (null: all, or started elsewhere)
 const lgsJob = () => proc.listJobs().find(j => j.title === "Local game server" && !j.ended)
 async function lgsUp() { try { const r = await fetch(`http://localhost:${LGS_WEB_PORT}/`, { signal: AbortSignal.timeout(900) }); return r.ok } catch { return false } }
 
@@ -103,6 +107,38 @@ async function api(req, res, url) {
     case "GET /fs/list": return json(res, await ws.list(q.get("path") || ""))
     case "GET /fs/read": return json(res, await ws.read(q.get("path")))
     case "GET /fs/raw": return serveFile(res, ws.resolve(q.get("path")))
+    case "GET /git": {
+      // Branch and whether the project folder has uncommitted changes, for the status line.
+      const dir = q.get("game") ? ws.resolve(q.get("game")) : ws.root()
+      const b = await proc.run({ command: "git rev-parse --abbrev-ref HEAD", cwd: dir, timeoutMs: 6000 })
+      if (b.code !== 0) return json(res, { branch: "" })
+      const st = await proc.run({ command: "git status --porcelain -- .", cwd: dir, timeoutMs: 8000 })
+      return json(res, { branch: b.output.trim().split(/\r?\n/).pop(), dirty: st.code === 0 && !!st.output.trim() })
+    }
+    case "GET /wiki/list": { await wiki.init(); return json(res, { vault: wiki.VAULT, pages: await wiki.list() }) }
+    case "GET /wiki/page": { const p = await wiki.read(q.get("name")); return p ? json(res, p) : json(res, { error: "No such page" }, 404) }
+    case "GET /wiki/search": return json(res, await wiki.search(q.get("q") || "", 12))
+    case "GET /wiki/lint": return json(res, await wiki.lint())
+    case "POST /wiki/save": {
+      const b = await body(req)
+      if (!String(b.title || "").trim()) throw new Error("Give the page a title.")
+      const p = await wiki.plan(b)
+      await ws.write(p.path, p.after); await wiki.afterSave(p, b.summary)
+      return json(res, { path: p.path, name: p.name })
+    }
+    case "GET /fs/files": return json(res, await ws.files(q.get("path") || ""))
+    case "GET /tools": {
+      // What this PC has installed, and what each tool is needed for.
+      const want = [["node", "node -v", "Runs the app and Slot Engine math"], ["npm", "npm -v", "Installs math packages"], ["python", "python --version", "The game kit, burst math and the Stake verify script"],
+        ["ffmpeg", "ffmpeg -version", "Saving sounds as .ogg, shrinking art to WebP, packing sprite sheets"], ["git", "git --version", "Version history"],
+        ["cargo", "cargo --version", "The Math SDK optimizer (only for Python Math SDK games)"], ["pnpm", "pnpm -v", "The Web SDK (only for Svelte + Pixi frontends)"]]
+      const out = await Promise.all(want.map(async ([name, cmd, why]) => { const r = await proc.run({ command: cmd, cwd: ws.root(), timeoutMs: 8000 }); const line = (r.output.split(/\r?\n/).find(l => /\d+\.\d+/.test(l)) || "").trim().slice(0, 60); return { name, ok: r.code === 0 && !!line, version: line, why } }))
+      return json(res, out)
+    }
+    case "GET /outcomes": {
+      const info = ws.gameInfo(q.get("game"))
+      return json(res, info.publish ? await books.outcomes(ws.resolve(info.publish), q.get("mode"), ws.buildDirs(ws.resolve(q.get("game")))) : [])
+    }
     case "GET /fs/search": return json(res, await ws.search(q.get("q") || "", q.get("path") || "", { regex: q.get("regex") === "1" }))
     case "POST /fs/write": { const b = await body(req); return json(res, await ws.write(b.path, b.text)) }
     case "POST /fs/mkdir": { const b = await body(req); return json(res, await ws.mkdir(b.path)) }
@@ -161,6 +197,12 @@ async function api(req, res, url) {
       return res.end()
     }
     case "GET /audit/shot": return serveFile(res, auditrun.shotFile(q.get("game"), q.get("name")))
+    case "POST /audit/notes": {
+      // Creates the driver notes file for a game if it is not there, and returns its path to open in the editor.
+      const b = await body(req), p = auditrun.notesPath(b.game)
+      if (!fs.existsSync(ws.resolve(p))) await ws.write(p, auditrun.NOTES_TEMPLATE)
+      return json(res, { path: p })
+    }
     case "GET /audit/md": { const r = auditor.last(q.get("game")); return json(res, { markdown: r ? auditor.markdown(r) : "" }) }
     case "GET /audit/prompt": return json(res, { prompt: auditor.reviewPrompt() })
 
@@ -174,10 +216,16 @@ async function api(req, res, url) {
       return res.end()
     }
     case "POST /chat/approve": { const b = await body(req); chat.approve(b.id, { ok: !!b.ok, note: b.note, contents: b.contents }); return json(res, { ok: true }) }
+    case "POST /chat/notes": {
+      const b = await body(req), p = chat.notesPath(b.game)
+      if (!fs.existsSync(ws.resolve(p))) await ws.write(p, chat.NOTES_TEMPLATE(b.game))
+      return json(res, { path: p })
+    }
     case "GET /chat/history": return json(res, chat.history(q.get("chatId") || "main"))
     case "POST /chat/stop": { const b = await body(req); chat.stop(b.chatId || "main"); return json(res, { ok: true }) }
     case "POST /chat/reset": { const b = await body(req); chat.reset(b.chatId || "main"); return json(res, { ok: true }) }
     case "POST /chat/route": { const b = await body(req); return json(res, chat.route(b.model, b.kind, b.text || "")) }
+    case "POST /prompt/optimize": { const b = await body(req); return json(res, await promptopt.optimize({ text: b.text, game: b.game })) }
 
     case "GET /spend": return json(res, ledger.summary())
     case "GET /settings": return json(res, settings.publicView())
@@ -234,15 +282,18 @@ async function api(req, res, url) {
     case "POST /image": { const b = await body(req); return json(res, await images.generate(b)) }
     case "GET /image/gallery": return json(res, await images.gallery(q.get("dir") || ""))
 
-    case "GET /lgs/status": return json(res, { up: await lgsUp(), job: lgsJob()?.id || null, web: LGS_WEB_PORT, rgs: LGS_PORT })
+    case "GET /lgs/status": return json(res, { up: await lgsUp(), job: lgsJob()?.id || null, web: LGS_WEB_PORT, rgs: LGS_PORT, games: lgsJob() ? lgsGames : null })
     case "POST /lgs/start": {
       if (await lgsUp()) return json(res, { up: true })
       const dir = path.join(ws.root(), "_slot-engine")
       if (!fs.existsSync(path.join(dir, "lgs.ts"))) throw new Error("The local game server (_slot-engine/lgs.ts) was not found in this workspace.")
-      const j = lgsJob() || proc.start({ command: "npm run lgs", cwd: dir, title: "Local game server" })
+      // Load only this app's projects: the shared server otherwise unpacks every game in the folder (about a minute).
+      const mine = (await ws.games()).map(g => g.id).filter(id => /^[A-Za-z0-9_-]+$/.test(id))
+      let j = lgsJob()
+      if (!j) { lgsGames = mine.length ? mine : null; j = proc.start({ command: "npm run lgs" + (mine.length ? " -- " + mine.join(" ") : ""), cwd: dir, title: "Local game server" }) }
       return json(res, { up: false, id: j.id })
     }
-    case "POST /lgs/stop": { const j = lgsJob(); if (j) proc.kill(j.id); return json(res, { ok: true }) }
+    case "POST /lgs/stop": { const j = lgsJob(); if (j) proc.kill(j.id); lgsGames = null; return json(res, { ok: true }) }
     case "POST /lgs/session": {
       const b = await body(req)
       const r = await fetch(`http://localhost:${LGS_PORT}/lgs/sessions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ gameId: b.gameId, social: !!b.social }) })

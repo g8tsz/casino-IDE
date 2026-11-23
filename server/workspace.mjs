@@ -112,6 +112,13 @@ export function buildDirs(gameAbs) {
   return ["math/__build__", "math-slot-engine/__build__", "math-sdk/library"].map(d => path.join(gameAbs, d)).filter(has)
 }
 
+// Every file of a folder as workspace-relative paths (for quick open and @file), newest projects first is not needed.
+export async function files(relDir, max = 5000) {
+  const out = []
+  for await (const abs of walk(resolve(relDir), { maxFiles: max })) { if (!/\.(zst|zstd|png|jpe?g|webp|gif|ogg|wav|mp3|mp4|woff2?|ttf|ico|lock)$/i.test(abs)) out.push(rel(abs)) }
+  return out
+}
+
 // ---------- games ----------
 const MATH_SPOTS = ["upload/Math", "Math", "math/upload/Math", "math/stake_upload", "math/__build__/publish_files",
   "math-slot-engine/__build__/publish_files", "math/library/publish_files", "math-sdk/library/publish_files", "math"]
@@ -185,7 +192,15 @@ export async function games() {
     const abs = path.join(root(), d.name)
     if (!has(path.join(abs, "frontend")) && !has(path.join(abs, "math")) && !has(path.join(abs, "upload"))) continue
     let mtime = 0; try { mtime = fs.statSync(abs).mtimeMs } catch {}
-    out.push({ id: d.name, mtime })
+    // One word for the sidebar dot: fail (audit failures), part (a step missing), done, or none (not audited).
+    let status = "none", tip = "Not audited yet"
+    try {
+      const s = gameInfo(d.name).steps
+      if (s.audit?.FAIL) { status = "fail"; tip = `${s.audit.FAIL} audit failure${s.audit.FAIL > 1 ? "s" : ""}` }
+      else if (!s.published || !s.frontend || !s.size) { status = "part"; tip = !s.math ? "No math yet" : !s.published ? "Math not published" : !s.frontend ? "No frontend yet" : "Frontend over 15 MB" }
+      else if (s.audit) { status = "done"; tip = "Math published, frontend in place, audit has no failures" }
+    } catch {}
+    out.push({ id: d.name, mtime, status, tip })
   }
   return out.sort((a, b) => a.id.localeCompare(b.id))
 }
