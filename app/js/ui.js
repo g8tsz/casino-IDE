@@ -32,6 +32,8 @@ export function modal(content) {
   m.onclick = e => { if (e.target === m) closeModal() }
 }
 export function closeModal() { document.getElementById("modal").hidden = true }
+// Escape closes the open dialog, like every desktop app.
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("modal").hidden) { e.stopPropagation(); closeModal() } }, true)
 
 export const money = v => v == null ? "?" : "$" + (v < 0.01 && v > 0 ? v.toFixed(4) : v.toFixed(2))
 export const num = v => Number(v || 0).toLocaleString("en-US")

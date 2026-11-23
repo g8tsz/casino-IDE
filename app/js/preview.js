@@ -59,7 +59,7 @@ async function start() {
 async function restart() { await api.post("/lgs/stop"); await new Promise(r => setTimeout(r, 1500)); info = null; start() }
 
 // ---------- menus ----------
-let openMenu = null
+let openMenu = null, outsideBound = false
 function closeMenu() { openMenu?.remove(); openMenu = null; win?.querySelectorAll(".pvmenu button").forEach(b => b.classList.remove("on")) }
 function menu(btn, build) {
   const was = openMenu && openMenu.dataset.for === btn.textContent
@@ -150,6 +150,7 @@ export async function open() {
   }
   new ResizeObserver(() => win && fit()).observe(stage)
   win.addEventListener("click", closeMenu)
+  if (!outsideBound) { outsideBound = true; document.addEventListener("click", e => { if (openMenu && win && !win.contains(e.target)) closeMenu() }); document.addEventListener("keydown", e => { if (e.key === "Escape" && openMenu) closeMenu() }) }
   setMode(st.mode === "min" ? "float" : st.mode)
   await launch()
 }
