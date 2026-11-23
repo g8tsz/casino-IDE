@@ -7,6 +7,7 @@ import path from "node:path"
 import * as ws from "./workspace.mjs"
 import * as settings from "./settings.mjs"
 import { analyze } from "./mathstats.mjs"
+import { CURRENCIES, SOCIAL_CURRENCIES, LANGUAGES, example } from "../app/js/currencies.js"
 
 const TEXT_EXT = new Set([".html", ".htm", ".js", ".mjs", ".ts", ".svelte", ".jsx", ".tsx", ".css", ".json"])
 const RESTRICTED = ["at the cost of", "bet", "bets", "betting", "bonus buy", "bought", "buy", "buy bonus", "cash", "cost of", "credit", "currency",
@@ -119,6 +120,25 @@ export async function audit(gameId) {
     intlUnsafe.length ? "Intl.NumberFormat with style 'currency' has no fallback: it throws on USDT and other non-3-letter codes." : dollar.length ? "A fixed \"$\" is written next to an amount." : decimals ? "A per-currency table drives the formatter and no fixed \"$\" was found." : "No per-currency decimals were found (JPY has 0, BTC has 6).",
     intlUnsafe.length ? "Wrap it in try/catch with a code-suffix fallback (\"10.00 USDT\"), or use the kit's currency module." : dollar.length ? "Format every amount through the currency formatter." : decimals ? "Still look at USD, EUR, CAD, MXN, JPY, USDT, BTC in Play." : "Use a currency table for symbol, decimals and position.",
     [...intlUnsafe, ...dollar].slice(0, 6))
+  // Engine's full currency list: which codes the game's own table knows, and whether unknown codes have a fallback.
+  {
+    const codes = Object.keys(CURRENCIES)
+    const known = codes.filter(c => new RegExp(`(^|[^A-Za-z])${c}\\s*['"\`]?\\s*:`).test(allText))
+    const it = report.items.find(i => i.id === "219")
+    if (it && known.length >= 3) {
+      const missing = codes.filter(c => !known.includes(c))
+      const fallback = find(/symbolAfter|\?\?\s*\{[^}]*symbol|\|\|\s*\{[^}]*symbol|unknown currenc|fallback/i).length > 0
+      // Decimals that differ from Engine's table are the usual review failure (JPY with decimals, BTC with 2).
+      const wrong = []
+      for (const c of known) {
+        const m = new RegExp(`(^|[^A-Za-z])${c}\\s*['"\`]?\\s*:\\s*\\{[^}]*decimals\\s*:\\s*(\\d)`).exec(allText)
+        if (m && Number(m[2]) !== CURRENCIES[c][1]) wrong.push(`${c} has ${m[2]}, Engine shows ${CURRENCIES[c][1]} (${example(c)})`)
+      }
+      it.found += ` The game's currency table covers ${known.length} of Engine's ${codes.length} codes` + (missing.length ? ` (not listed: ${missing.slice(0, 8).join(", ")}${missing.length > 8 ? ", …" : ""})` : "") + "."
+      if (wrong.length) { it.found += ` Decimals that differ from Engine's table: ${wrong.slice(0, 6).join("; ")}.`; if (it.verdict === "PASS") { it.verdict = "AT RISK"; it.fix = "Match Engine's decimals per currency, or confirm with Stake that a different rule was agreed for this game. Load the engine-rgs-api skill for the table." } }
+      if (missing.length && !fallback && it.verdict === "PASS") { it.verdict = "AT RISK"; it.fix = "Unknown or unlisted codes must still display: show the code after the amount with 2 decimals (see the engine-rgs-api skill)." }
+    }
+  }
   add("273", "Currency", "Sub-cent payouts display correctly", "NEEDS A HUMAN", "Needs a run with a small bet.", "Force a 0.1x win on the lowest bet: the win must show extra decimals, not 0.00 or 0.01.")
 
   // ---------- RGS requests ----------
@@ -126,7 +146,7 @@ export async function audit(gameId) {
   const endCond = end.filter(h => near(h, /payoutMultiplier\s*>\s*0|\.active|win\w*\s*>\s*0|payout\w*\s*>\s*0|if\s*\(\s*!?\w*(win|payout|active)/i, 12))
   add("221", "RGS requests", "Zero-win rounds send no end-round", !end.length ? "FAIL" : endCond.length ? "PASS" : "AT RISK",
     !end.length ? "No /wallet/end-round call found: winning rounds would never be closed." : endCond.length ? "end-round is sent behind a win / active-round condition." : "end-round is called, but no win condition was seen around it.",
-    !end.length ? "Send end-round after every round that pays more than 0x." : endCond.length ? "" : "Only send end-round when payoutMultiplier > 0 (or round.active).", end)
+    !end.length ? "Send end-round after every round that pays more than 0x." : endCond.length ? "" : "Only send end-round when the play response says round.active (a win). A 0x round is already closed by /wallet/play.", end)
   const balCheck = find(/balance\w*\s*<\s*\w|<\s*=?\s*\w*balance|insufficient|not enough|canAfford|hasEnough/i).filter(h => !/ERR_IPB/.test(h.text))
   const ipb = find(/ERR_IPB/)
   add("222", "RGS requests", "Insufficient balance sends no play request", balCheck.length ? "PASS" : ipb.length ? "FAIL" : "FAIL",
@@ -211,7 +231,7 @@ export async function audit(gameId) {
   // ---------- Language ----------
   const lang = find(/[?&'"`]lang['"`]?|get\(\s*['"`]lang['"`]\)/)
   const fallback = lang.filter(h => near(h, /['"`]en['"`]/, 12))
-  add("239", "Language", "English is supported", "NEEDS A HUMAN", "Text has to be read on screen.", "With lang=en: no keys like ui.bet_button, no undefined, NaN or {placeholder} anywhere, including rules and modals.")
+  add("239", "Language", "English is supported", "NEEDS A HUMAN", "Text has to be read on screen.", `With lang=en: no keys like ui.bet_button, no undefined, NaN or {placeholder} anywhere, including rules and modals. Engine can send ${Object.keys(LANGUAGES).join(", ")}, an empty value, or anything else: unsupported ones must fall back to English.`)
   add("240", "Language", "Invalid languages don't break the display", !lang.length ? "PASS" : fallback.length ? "PASS" : "AT RISK",
     !lang.length ? "The game never reads lang, so it is always English." : fallback.length ? "lang is read with an 'en' fallback." : "lang is read, but no fallback to 'en' was seen.",
     !lang.length || fallback.length ? "" : "Fall back to English for unknown codes and missing keys. Settle it with lang=zz.", lang.slice(0, 3))
@@ -241,6 +261,11 @@ export async function audit(gameId) {
     !social.length ? "Read social=true (and config.jurisdiction.socialCasino) and switch to social wording." : !words.size ? "" : "Route every label through the social wording switch (kit: social wording module). Check them in Play with Social on.", [...words.values()].slice(0, 8))
   const sc = find(/\bXSC\b|\bXGC\b/)
   add("78", "Social mode", "SC and GC currencies, no \"$\"", sc.length ? "PASS" : "FAIL", sc.length ? "XSC / XGC are handled by the formatter." : "XSC / XGC are not handled anywhere.", sc.length ? "Look at it in Play with currency XSC and XGC: amounts read \"10.00 SC\" / \"10.00 GC\"." : "Add XSC -> \"SC\" and XGC -> \"GC\" suffix formats.", sc.slice(0, 2))
+  {
+    const it = report.items.find(i => i.id === "78")
+    const lacking = SOCIAL_CURRENCIES.filter(c => !new RegExp(`\\b${c}\\b`).test(allText))
+    if (it && sc.length && lacking.length) it.found += ` Engine also sends ${lacking.join(", ")} for sweeps play (shown as SC); the game does not name ${lacking.length > 1 ? "them" : "it"}, so they rely on the unknown-code fallback.`
+  }
   const badModes = (math?.modes || []).filter(m => m.name.split(/[_\s-]+/).some(t => ["bet", "buy", "bought", "pay", "wager", "stake", "cash", "money", "purchase", "gamble"].includes(t.toLowerCase())))
   add("225", "Social mode", "Mode names use social wording", !math ? "AT RISK" : badModes.length ? "AT RISK" : "PASS",
     !math ? "No math files to read mode names from." : badModes.length ? `Mode names with restricted words: ${badModes.map(m => m.name).join(", ")}. They fail if shown to the player as-is.` : "No restricted words in the mode names.",
@@ -260,6 +285,18 @@ export async function audit(gameId) {
   add("174", "Replay", "Bet cost and multiplier are shown", !replay.length ? "FAIL" : costMult.length ? "PASS" : "FAIL", !replay.length ? "No replay support." : costMult.length ? "costMultiplier from the replay is used." : "costMultiplier is never read: the real cost cannot be shown.", costMult.length ? "Check the replay shows bet and real cost (amount x costMultiplier)." : "Show bet and, above 1x, the multiplier and real cost.", costMult.slice(0, 2))
   add("188", "Replay", "The replay has no restricted words", replay.length ? "NEEDS A HUMAN" : "FAIL", replay.length ? "Has to be read on screen." : "No replay support.", "Open a replay with social=true&currency=XSC and read all its text.")
   add("243", "Replay", "Replays work at popout S (400x225)", replay.length ? "NEEDS A HUMAN" : "FAIL", replay.length ? "Has to be looked at." : "No replay support.", "Open a replay at 400x225: loads, plays, controls usable.")
+
+  // ---------- Operator switches from authenticate (config.jurisdiction) ----------
+  {
+    const flags = [["disabledAutoplay", "autoplay", auto.length > 0], ["disabledSpacebar", "the Space bar", space.length > 0], ["disabledBuyFeature", "feature buys", costly.length > 0],
+      ["disabledTurbo", "turbo", find(/turbo|quick\s?spin|fast\s?play/i).length > 0], ["disabledFullscreen", "fullscreen", find(/requestFullscreen|fullscreen/i).length > 0]]
+    const applies = flags.filter(f => f[2]), unread = applies.filter(f => !find(new RegExp(f[0])).length)
+    const shows = ["displayRTP", "displayNetPosition", "displaySessionTimer", "minimumRoundDuration"].filter(f => !find(new RegExp(f)).length)
+    add("jurisdiction", "RGS requests", "Operator switches from authenticate are honoured", !applies.length ? "N/A" : unread.length ? "AT RISK" : "PASS",
+      !applies.length ? "The game has none of the features an operator can switch off." : unread.length ? `config.jurisdiction is not read for: ${unread.map(f => `${f[0]} (${f[1]})`).join(", ")}. An operator that turns one of these off would still get it.` : `The game reads ${applies.map(f => f[0]).join(", ")}.`,
+      (unread.length ? "Hide or disable each feature when its flag in the authenticate response is true. " : "") + (shows.length ? `Also not read anywhere: ${shows.join(", ")}. Not a numbered guideline, but operators in regulated markets set them.` : ""),
+      find(/jurisdiction/).slice(0, 3))
+  }
 
   // ---------- Also worth checking ----------
   const ext = find(/(src|href)\s*=\s*["']https?:\/\/|@import\s+(url\()?["']?https?:\/\/|fonts\.googleapis|cdn\.jsdelivr|cdnjs\.|unpkg\.com|googletagmanager|google-analytics/i, { max: 10 })

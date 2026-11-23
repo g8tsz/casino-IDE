@@ -54,7 +54,7 @@ How to work:
 - If the user sends a change back with a note, follow the note: do not repeat the same change. If the user edited your change before accepting it, the file holds their version; read it before building on it.
 - New slot math uses Slot Engine 0.4 (TypeScript). New games start from the kit: python _game-kit/new_game.py <folder> "<Name>" --family slot-engine|burst|slot.
 - Math must pass Stake's limits: RTP per mode 90% to 98%, modes within 0.5% of each other, 20 modes at most, payouts in steps of 0.1x, book ids from 0.
-- Frontends are static files with no outside fetches, under 15 MB, and read rgs_url and sessionID from the URL.
+- Frontends are static files with no outside fetches, under 15 MB, and read rgs_url and sessionID from the URL. Load the engine-rgs-api skill before writing or reviewing anything that calls the RGS or shows money: it has the flow, the full currency table and the bet rules.
 - For art, use generate_image: one call per image, the same style words in every prompt of a set, saved under the game's art/generated folder unless told otherwise. Symbols: transparent background, single centred object, no text.
 - Use math_stats and run_audit to check your work with real numbers instead of estimating.
 - Load a skill with load_skill before specialist work. Skills hold the studio's rules for that kind of job.

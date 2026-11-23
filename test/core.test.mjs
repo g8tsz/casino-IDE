@@ -34,6 +34,15 @@ test("a bought mode divides by its cost, and a wide RTP gap fails the spread che
   assert.ok(Math.abs(r.modes[1].rtp - 0.92) < 1e-9)
   assert.equal(r.stake.find(c => c.id === "spread").pass, false)
 })
+test("Engine's file-format rules: names, cost, plain integers, a mode that never pays", async () => {
+  const dir = publish([{ name: "Base Game!", cost: 0.5, rows: [[1, 0], [1, 200]] }, { name: "dead", cost: 1, rows: [[5, 0], [0, 500]] }])
+  fs.writeFileSync(path.join(dir, "lookUpTable_Base Game!_0.csv"), "0,1,0\n1, 1,96.5")
+  const r = await analyze(dir)
+  const failed = r.stake.filter(c => !c.pass).map(c => c.id + ":" + (c.mode || ""))
+  for (const id of ["mode-name-format:", "cost:Base Game!", "weights:Base Game!", "pays:dead"]) assert.ok(failed.includes(id), id + " not in " + failed)
+  const ok = await analyze(publish([{ name: "base", cost: 1, rows: [[70, 0], [0, 999990], [20, 200], [10, 560]] }]))   // weight 0 rows are allowed
+  assert.ok(ok.stake.every(c => c.pass), JSON.stringify(ok.stake.filter(c => !c.pass)))
+})
 test("RTP outside 90-98%, payout steps and id gaps are caught", async () => {
   const dir = publish([{ name: "base", cost: 1, rows: [[1, 0], [1, 205]] }])
   fs.writeFileSync(path.join(dir, "lookUpTable_base_0.csv"), "1,1,0\n3,1,205")
@@ -64,6 +73,16 @@ test("tool inputs are validated before they run", () => {
   assert.ok(validate(write, { path: "a.txt", reason: "why" }))
   assert.ok(validate(write, { path: 5, contents: "x", reason: "why" }))
   assert.ok(validate(write, { path: "a", contents: "x", reason: "why", extra: 1 }))
+})
+
+// ---- Engine currency table ----
+const cur = await import("../app/js/currencies.js")
+test("amounts are shown the way Engine's table says", () => {
+  assert.equal(cur.example("USD"), "$10.00"); assert.equal(cur.example("JPY"), "¥10"); assert.equal(cur.example("CAD"), "CA$10.00")
+  assert.equal(cur.example("BTC"), "10.000000 BTC"); assert.equal(cur.example("USDT"), "10.00 USDT"); assert.equal(cur.example("DKK"), "10.00 kr")
+  assert.equal(cur.example("XSC"), "10.00 SC"); assert.equal(cur.example("XGC"), "10.00 GC"); assert.equal(cur.example("KWD"), "KD10.000")
+  assert.equal(cur.example("NOPE"), "10.00 NOPE")                    // unknown code: shown after the amount
+  assert.equal(Object.keys(cur.CURRENCIES).length, 85); assert.equal(Object.keys(cur.LANGUAGES).length, 17)
 })
 
 // ---- changes are shown before they happen; chats are saved ----

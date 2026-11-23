@@ -4,6 +4,7 @@
 import * as api from "./api.js"
 import { h, clear, toast, num, mb, ago } from "./ui.js"
 import { app, watchJob } from "./main.js"
+import { CURRENCIES, LANGUAGES, example } from "./currencies.js"
 
 const SIZES = [["Desktop", 1200, 675, "desktop"], ["Laptop", 1024, 576, "desktop"], ["Popout S", 400, 225, "desktop"], ["Popout L", 800, 450, "desktop"],
   ["Mobile L", 425, 812, "mobile"], ["Mobile M", 375, 667, "mobile"], ["Mobile S", 320, 568, "mobile"]]
@@ -81,8 +82,8 @@ const MENUS = {
   },
   Settings: pop => {
     pop.append(h("label.row", h("input", { type: "checkbox", checked: st.social, onchange: e => { st.social = e.target.checked; launch() } }), "Social mode (Stake.US wording, SC currency)"),
-      small("Language"), h("select", { onchange: e => { st.lang = e.target.value; launch() } }, ["en", "fr", "de", "es", "ja", "pt", "zz"].map(l => h("option", { value: l, selected: l === st.lang }, l === "zz" ? "zz (an invalid code)" : l))),
-      small("Currency shown in replays"), h("select", { onchange: e => { st.currency = e.target.value; if (st.replay) launch() } }, ["USD", "EUR", "CAD", "MXN", "JPY", "USDT", "BTC", "XSC", "XGC"].map(c => h("option", { value: c, selected: c === st.currency }, c))),
+      small("Language (Engine's supported list, plus an invalid and an empty value)"), h("select", { onchange: e => { st.lang = e.target.value; launch() } }, [...Object.entries(LANGUAGES), ["zz", "an invalid code"], ["", "empty"]].map(([l, name]) => h("option", { value: l, selected: l === st.lang }, l ? `${l}  ${name}` : "(empty)"))),
+      small("Currency shown in replays, with how Engine displays 10"), h("select", { onchange: e => { st.currency = e.target.value; if (st.replay) launch() } }, [...Object.keys(CURRENCIES), "ZZZ"].map(c => h("option", { value: c, selected: c === st.currency }, `${c}   ${example(c)}` + (c === "ZZZ" ? "  (unknown code)" : "")))),
       small("Live sessions use the local server's currency (USD, or SC in social mode)."))
   },
   "Local Testing": pop => {

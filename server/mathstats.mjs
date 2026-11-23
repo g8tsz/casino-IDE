@@ -33,6 +33,7 @@ export const DEFAULT_FUN = {
 }
 
 const cache = new Map()
+const PLAIN = /^\d+$/
 // lookUpTableSegmented_<mode>.csv from the Slot Engine build: id, criteria, base game win, free game win.
 async function readSegments(file) {
   const rows = []
@@ -50,17 +51,19 @@ async function readTable(file, cost, segFile) {
   const key = file + "|" + st.mtimeMs + "|" + st.size + "|" + cost + "|" + (seg ? fs.statSync(segFile).mtimeMs : "")
   if (cache.has(key)) return cache.get(key)
   let rows = 0, W = 0, sum = 0, sumSq = 0, max = 0, maxW = 0, hitW = 0, backW = 0, evenW = 0, tenW = 0, hundredW = 0
-  let idsOk = true, firstId = null, stepOk = true, weightsOk = true, badLines = 0
+  let idsOk = true, firstId = null, stepOk = true, weightsOk = true, badLines = 0, paysSomething = false
   const bucketW = BUCKETS.map(() => 0), bucketPay = BUCKETS.map(() => 0)
   const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity })
   for await (const line of rl) {
     if (!line) continue
     const parts = line.split(",")
     const id = Number(parts[0]), w = Number(parts[1]), raw = Number(parts[2])
-    if (!Number.isFinite(id) || !Number.isFinite(w) || !Number.isFinite(raw)) { badLines++; continue }
+    // Engine wants three plain base-10 unsigned integers per row: no spaces, signs or decimal points.
+    if (parts.length !== 3 || !PLAIN.test(parts[0]) || !PLAIN.test(parts[1]) || !PLAIN.test(parts[2])) { badLines++; if (!Number.isFinite(id) || !Number.isFinite(w) || !Number.isFinite(raw)) continue }
     if (firstId === null) firstId = id
     if (id !== firstId + rows) idsOk = false
-    if (!Number.isInteger(w) || w <= 0) weightsOk = false
+    if (!Number.isInteger(w) || w < 0) weightsOk = false
+    if (w > 0 && raw > 0) paysSomething = true
     if (raw % 10 !== 0) stepOk = false
     const sg = seg?.[id]
     if (sg) { if (sg.bonus) bonusW += w; freePay += w * sg.free; segPay += w * (sg.base + sg.free) }
@@ -83,7 +86,7 @@ async function readTable(file, cost, segFile) {
     hitRate: W ? hitW / W : 0, backRate: W ? backW / W : 0, evenRate: W ? evenW / W : 0, tenRate: W ? tenW / W : 0, hundredRate: W ? hundredW / W : 0,
     std: Math.sqrt(Math.max(variance, 0)) / cost,
     buckets: BUCKETS.map((b, i) => ({ key: b.key, label: b.label, prob: W ? bucketW[i] / W : 0, rtpShare: sum ? bucketPay[i] / sum : 0 })),
-    idsOk: idsOk && firstId === 0, firstId, stepOk, weightsOk, badLines,
+    idsOk: idsOk && firstId === 0, firstId, stepOk, weightsOk, badLines, paysSomething,
     bonusRate: seg && W ? bonusW / W : null, bonusShare: seg && segPay ? freePay / segPay : null,
   }
   cache.set(key, out)
@@ -104,7 +107,11 @@ export async function analyze(publishDir, funOverrides, buildDirs = []) {
   check(result.stake, "index", "index.json lists the modes", modes.length > 0, modes.length + " modes")
   check(result.stake, "mode-count", "20 modes or fewer", modes.length <= 20, modes.length + " modes (more needs an exception from Engine Support)")
   const names = modes.map(m => m.name)
-  check(result.stake, "mode-names", "Mode names are unique", new Set(names).size === names.length, names.join(", "))
+  check(result.stake, "mode-names", "Mode names are unique, ignoring case", new Set(names.map(n => String(n).toLowerCase())).size === names.length, names.join(", "))
+  const badNames = names.filter(n => typeof n !== "string" || !/^[A-Za-z0-9_-]{1,32}$/.test(n))
+  check(result.stake, "mode-name-format", "Mode names use letters, digits, - and _, 32 characters at most", !badNames.length, badNames.length ? "not allowed: " + badNames.join(", ") : "")
+  const badEnd = modes.filter(m => m.endRound !== undefined && !["no_change", "never", "always"].includes(m.endRound))
+  if (modes.some(m => m.endRound !== undefined)) check(result.stake, "end-round", "endRound is no_change, never or always", !badEnd.length, modes.filter(m => m.endRound !== undefined).map(m => `${m.name}: ${m.endRound}`).join(", "))
   check(result.stake, "base-mode", "There is a 1x mode", modes.some(m => Number(m.cost) === 1), "costs: " + modes.map(m => m.cost + "x").join(", "))
 
   for (const m of modes) {
@@ -114,7 +121,12 @@ export async function analyze(publishDir, funOverrides, buildDirs = []) {
     const mode = { name: m.name, cost, kind: cost > 2 ? "buy" : "spin", weights: m.weights, events: m.events, missing: [] }
     if (!m.weights || !fs.existsSync(tableFile)) mode.missing.push(m.weights || "weights file")
     if (!m.events || !fs.existsSync(booksFile)) mode.missing.push(m.events || "books file")
-    else { mode.booksBytes = fs.statSync(booksFile).size; if (!mode.booksBytes) mode.missing.push(m.events + " is empty") }
+    else {
+      mode.booksBytes = fs.statSync(booksFile).size
+      if (!mode.booksBytes) mode.missing.push(m.events + " is empty")
+      if (mode.booksBytes >= 2 ** 32 - 1) mode.missing.push(m.events + " is 4 GiB or larger (the limit for one game-logic file)")
+      if (!/\.(jsonl\.zst|jsonl\.zstd|zst|zstd|jsonl)$/i.test(m.events)) mode.missing.push(m.events + " must be .jsonl.zst (or .jsonl)")
+    }
     const segFile = [...buildDirs, publishDir, path.dirname(publishDir)].map(d => path.join(d, `lookUpTableSegmented_${m.name}.csv`)).find(f => fs.existsSync(f))
     if (m.weights && fs.existsSync(tableFile)) Object.assign(mode, await readTable(tableFile, cost, segFile))
     result.modes.push(mode)
@@ -124,10 +136,11 @@ export async function analyze(publishDir, funOverrides, buildDirs = []) {
     result.modes.filter(m => m.missing.length).map(m => m.name + ": " + m.missing.join(", ")).join("; ") || "all present")
   for (const m of withTable) {
     check(result.stake, "rtp-band", "RTP between 90% and 98%", m.rtp >= 0.9 && m.rtp <= 0.98, pct(m.rtp), m.name)
-    check(result.stake, "ids", "Book ids start at 0 with no gaps", m.idsOk, m.idsOk ? m.rows.toLocaleString("en-US") + " rows" : "first id " + m.firstId, m.name)
+    check(result.stake, "ids", "Book ids start at 0 with no gaps (Math SDK format check)", m.idsOk, m.idsOk ? m.rows.toLocaleString("en-US") + " rows" : "first id " + m.firstId, m.name)
     check(result.stake, "step", "Payouts are in steps of 0.1x", m.stepOk, m.stepOk ? "" : "a payout is not a multiple of 10", m.name)
-    check(result.stake, "weights", "Weights are whole numbers above 0", m.weightsOk && !m.badLines, m.badLines ? m.badLines + " unreadable lines" : "", m.name)
-    check(result.stake, "cost", "Cost is above 0", m.cost > 0, m.cost + "x", m.name)
+    check(result.stake, "weights", "Rows are three plain whole numbers; weights are 0 or more", m.weightsOk && !m.badLines, m.badLines ? m.badLines + " rows with spaces, decimals or missing values" : "", m.name)
+    check(result.stake, "pays", "At least one round that can be dealt pays something", m.paysSomething && m.totalWeight > 0, m.totalWeight > 0 ? (m.paysSomething ? "" : "every round with a weight pays 0: Engine rejects the mode") : "all weights are 0", m.name)
+    check(result.stake, "cost", "Cost is 1 or more", m.cost >= 1, m.cost + "x", m.name)
   }
   if (withTable.length > 1) {
     const rtps = withTable.map(m => m.rtp), spread = Math.max(...rtps) - Math.min(...rtps)
