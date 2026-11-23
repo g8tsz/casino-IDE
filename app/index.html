@@ -18,10 +18,17 @@
 </header>
 <div id="body">
   <aside id="side">
-    <div class="sidehead"><span>Projects</span><span class="grow"></span>
-      <button id="addgame" class="link" title="Add a game folder that already exists">Add</button>
-      <button id="newgame" class="link" title="Start a new game from the kit">New</button></div>
+    <div class="sidetop">
+      <button id="newgame" title="Start a new game from the kit"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>New</button>
+      <button id="searchbtn" title="Find a project, or search inside the open one"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2 13.5 13.5"/></svg>Search</button>
+      <button id="projbtn" title="Show or hide the project list"><svg viewBox="0 0 16 16"><path d="M4.5 3h7M3.5 5.5h9M3 8h10v5H3z"/></svg>Projects<span class="grow"></span><span id="projcount" class="count"></span></button>
+    </div>
+    <div id="sidesearch" hidden>
+      <input id="searchin" type="text" placeholder="Project name, or text to find (Enter)" autocomplete="off" spellcheck="false">
+      <div id="searchhits"></div>
+    </div>
     <div id="projects"></div>
+    <button id="addgame" class="sideadd" title="Add a game folder that already exists">Add an existing game</button>
     <nav id="rail"></nav>
   </aside>
   <main id="main"></main>

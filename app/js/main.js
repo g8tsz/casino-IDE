@@ -35,8 +35,11 @@ export function go(view, arg) {
 // ---------- projects sidebar ----------
 function drawProjects() {
   const box = clear(document.getElementById("projects"))
-  const list = app.state.games
-  if (!list.length) box.append(h("div.empty", "No projects yet. Start one with New, or Add a game folder you already have."))
+  const q = (document.getElementById("searchin")?.value || "").trim().toLowerCase()
+  const list = app.state.games.filter(g => !q || g.id.toLowerCase().includes(q))
+  document.getElementById("projcount").textContent = app.state.games.length || ""
+  if (app.state.games.length && !list.length) box.append(h("div.empty", "No project name matches. Press Enter to search inside the open project."))
+  if (!app.state.games.length) box.append(h("div.empty", "No projects yet. Start one with New, or Add a game folder you already have."))
   // The one you are working on first, then the rest by name.
   for (const g of [...list].sort((a, b) => (b.id === app.game) - (a.id === app.game) || a.id.localeCompare(b.id))) {
     box.append(h("div.proj" + (g.id === app.game ? ".on" : ""), { title: g.id, onclick: () => setGame(g.id) }, h("i"), h("span.nm", g.id),
@@ -168,6 +171,23 @@ async function boot() {
   app.state = await api.get("/state")
   document.getElementById("newgame").onclick = newGameDialog
   document.getElementById("addgame").onclick = addGameDialog
+  // Sidebar top: New, Search, Projects.
+  const sideSearch = document.getElementById("sidesearch"), searchIn = document.getElementById("searchin"), hits = document.getElementById("searchhits")
+  document.getElementById("searchbtn").onclick = () => { sideSearch.hidden = !sideSearch.hidden; if (sideSearch.hidden) { searchIn.value = ""; clear(hits); drawProjects() } else searchIn.focus() }
+  document.getElementById("projbtn").onclick = () => { const p = document.getElementById("projects"); p.hidden = !p.hidden; document.getElementById("addgame").hidden = p.hidden }
+  searchIn.oninput = () => { clear(hits); drawProjects() }
+  searchIn.onkeydown = async e => {
+    if (e.key === "Escape") return document.getElementById("searchbtn").click()
+    if (e.key !== "Enter" || !searchIn.value.trim()) return
+    // One matching project: open it. Otherwise look for the text inside the open project's files.
+    const q = searchIn.value.trim().toLowerCase(), named = app.state.games.filter(g => g.id.toLowerCase().includes(q))
+    if (named.length === 1 && named[0].id !== app.game) { searchIn.value = ""; sideSearch.hidden = true; return setGame(named[0].id) }
+    if (!app.game) return toast("Open a project to search inside its files.")
+    clear(hits).append(h("div.hit.faint", "Searching " + app.game + "…"))
+    const found = await api.get("/fs/search", { q: searchIn.value.trim(), path: app.game }).catch(() => [])
+    clear(hits).append(h("div.hit.faint", found.length ? `${found.length} matches in ${app.game}` : `Nothing in ${app.game}`))
+    for (const f of found.slice(0, 80)) hits.append(h("div.hit", { title: f.text, onclick: () => files.openFile(f.path, f.line) }, h("b", f.path.split("/").slice(-2).join("/") + ":" + f.line), " ", f.text.slice(0, 60)))
+  }
   document.getElementById("playbtn").onclick = () => preview.open()
   document.getElementById("spendpill").onclick = () => go("spend")
   document.getElementById("outtoggle").onclick = () => outEl.classList.toggle("closed")
