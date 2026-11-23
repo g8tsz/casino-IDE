@@ -3,13 +3,15 @@
 A desktop IDE for building Stake Engine games (slot games and burst games) from an idea to a finished upload.
 
 ```
-cd games/_casino-ide
 npm install --cache "%TEMP%\npm-cache-studio"     # first time only
 npm start                                         # opens the desktop app
 ```
 
-Or double-click `Casino Studio.cmd`. `npm run server` runs the same app in a browser at http://127.0.0.1:7795
-(preview config `casino-studio`).
+Or double-click `Casino Studio.cmd`. `npm run server` runs the same app in a browser at http://127.0.0.1:7795.
+
+The app lives in its own repo, outside the games repo. On first run, set **Settings → Folders → Games folder** to the
+studio's `games` folder (the one with `_game-kit` and `_slot-engine`), or set `CASINO_STUDIO_WORKSPACE`. The Overview
+warns until it points at one.
 
 ## What is in it
 
