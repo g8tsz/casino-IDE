@@ -247,3 +247,8 @@ canvas.wave { width: 100%; height: 90px; background: var(--bg); border: 1px soli
 /* keyboard focus */
 .proj:focus-visible, #rail button:focus-visible, .sidetop button:focus-visible, .btn:focus-visible, .link:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .proj:focus-within .x { visibility: visible; }
+
+/* tables keep their cells on one line and scroll sideways when the panel is narrow */
+.pane table { display: block; overflow-x: auto; max-width: 100%; }
+.pane table td, .pane table th { white-space: nowrap; padding-right: 16px; }
+@media (max-width: 1250px) { #chat { width: 320px; } #side { width: 170px; } .side { width: 180px; } }
