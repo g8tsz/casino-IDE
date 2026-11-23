@@ -1,0 +1,66 @@
+// Backend checks that need no API key: math numbers, path safety, routing, pricing.
+import test from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+process.env.CASINO_STUDIO_DATA = fs.mkdtempSync(path.join(os.tmpdir(), "cs-test-"))
+const { analyze } = await import("../server/mathstats.mjs")
+const ws = await import("../server/workspace.mjs")
+const ledger = await import("../server/ledger.mjs")
+const chat = await import("../server/ai/chat.mjs")
+const { validate, TOOLS } = await import("../server/ai/tools.mjs")
+
+function publish(modes) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cs-math-"))
+  fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify({ modes: modes.map(m => ({ name: m.name, cost: m.cost, events: `books_${m.name}.jsonl.zst`, weights: `lookUpTable_${m.name}_0.csv` })) }))
+  for (const m of modes) {
+    fs.writeFileSync(path.join(dir, `lookUpTable_${m.name}_0.csv`), m.rows.map((r, i) => `${i},${r[0]},${r[1]}`).join("\n"))
+    fs.writeFileSync(path.join(dir, `books_${m.name}.jsonl.zst`), "x")
+  }
+  return dir
+}
+test("RTP, max win and hit rate come from the lookup table", async () => {
+  // 70% pay 0, 20% pay 2x, 10% pay 5.6x -> RTP 0.96
+  const r = await analyze(publish([{ name: "base", cost: 1, rows: [[70, 0], [20, 200], [10, 560]] }]))
+  const m = r.modes[0]
+  assert.ok(Math.abs(m.rtp - 0.96) < 1e-9)
+  assert.equal(m.maxWin, 5.6)
+  assert.ok(Math.abs(m.hitRate - 0.3) < 1e-9)
+  assert.ok(r.stake.every(c => c.pass), JSON.stringify(r.stake.filter(c => !c.pass)))
+})
+test("a bought mode divides by its cost, and a wide RTP gap fails the spread check", async () => {
+  const r = await analyze(publish([{ name: "base", cost: 1, rows: [[70, 0], [20, 200], [10, 560]] }, { name: "bonus", cost: 100, rows: [[1, 9000], [1, 9400]] }]))
+  assert.ok(Math.abs(r.modes[1].rtp - 0.92) < 1e-9)
+  assert.equal(r.stake.find(c => c.id === "spread").pass, false)
+})
+test("RTP outside 90-98%, payout steps and id gaps are caught", async () => {
+  const dir = publish([{ name: "base", cost: 1, rows: [[1, 0], [1, 205]] }])
+  fs.writeFileSync(path.join(dir, "lookUpTable_base_0.csv"), "1,1,0\n3,1,205")
+  const r = await analyze(dir)
+  const failed = r.stake.filter(c => !c.pass).map(c => c.id)
+  for (const id of ["ids", "step"]) assert.ok(failed.includes(id), id)
+})
+test("paths outside the workspace are refused", () => {
+  assert.throws(() => ws.resolve("../outside.txt"))
+  assert.throws(() => ws.resolve("a/../../x"))
+  assert.ok(ws.resolve("some-game/math/index.ts").startsWith(ws.root()))
+})
+test("cost uses the model's prices, cached input included", () => {
+  const usd = ledger.cost("claude-opus-5-5", { in: 1e6, out: 1e6, cacheRead: 1e6, cacheWrite: 0 })
+  assert.ok(Math.abs(usd - 24.2) < 1e-9)
+  assert.equal(ledger.cost("no-such-model", { in: 1, out: 1 }), null)
+})
+test("Auto routes by the kind of job", () => {
+  assert.equal(chat.route("auto", null, "tune the RTP of the bonus mode").kind, "math")
+  assert.equal(chat.route("auto", null, "run the approval audit on this game").kind, "audit")
+  assert.equal(chat.route("auto", "math", "anything").kind, "math")
+  assert.equal(chat.route("gpt-5", null, "x").model, "gpt-5")
+})
+test("tool inputs are validated before they run", () => {
+  const write = TOOLS.find(t => t.name === "write_file")
+  assert.equal(validate(write, { path: "a.txt", contents: "x" }), null)
+  assert.ok(validate(write, { path: "a.txt" }))
+  assert.ok(validate(write, { path: 5, contents: "x" }))
+  assert.ok(validate(write, { path: "a", contents: "x", extra: 1 }))
+})

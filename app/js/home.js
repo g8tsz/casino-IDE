@@ -1,0 +1,34 @@
+// Overview: the path from an idea to an upload, with what is done and the next step for the current game.
+import { h, mb } from "./ui.js"
+import { app, go, newGameDialog } from "./main.js"
+import * as chat from "./chat.js"
+
+export function render(el) {
+  el.append(h("h2", app.game || "Casino Studio"), h("div.sub", app.game ? "Where this game stands, and what to do next." : "Pick a game at the top, or start a new one."))
+  if (!app.game || !app.info) {
+    el.append(h("div.card.stack", h("div", "Everything needed to take a slot or burst game from an idea to a Stake upload lives here: files, AI, maths, sounds, play and audit."),
+      h("div.row", h("button.btn.primary", { onclick: newGameDialog }, "New game"), h("span.muted", `${app.state.games.length} games in ${app.state.workspace}`))))
+    return
+  }
+  const i = app.info, s = i.steps
+  const steps = [
+    ["Start", true, `Folder ${i.id}, family: ${i.family}.`, null],
+    ["Design", null, "Mechanics, modes and feel. Ask the AI with the designer skills loaded.", ["Plan with AI", () => chat.ask("Help me design this game: core loop, modes and their costs, bonus features and target feel. Ask me what you need to know first.", { kind: "code", skills: ["slot-mechanics-designer"] })]],
+    ["Maths", s.math, s.math ? `Math in ${i.math.dir} (${i.math.family}).` : "No math folder yet.", ["Open Maths", () => go("maths")]],
+    ["Publish", s.published, s.published ? `Upload files in ${i.publish}.` : "No index.json published yet.", ["Open Maths", () => go("maths")]],
+    ["Frontend", s.frontend && s.size, !s.frontend ? "No frontend/index.html yet." : `${i.frontend}, ${mb(i.frontendBytes)}${s.size ? "" : " (over the 15 MB limit)"}.`, ["Open files", () => go("files", i.frontend || i.id)]],
+    ["Sounds", s.sounds, s.sounds ? `Sounds in ${i.sfxDir}.` : "No sound folder yet. Make effects and a music loop with the synth.", ["Open Sounds", () => go("sound")]],
+    ["Play", null, "Play it on the local game server at every review size.", ["Open Play", () => go("play")]],
+    ["Audit", s.audit ? s.audit.FAIL === 0 : false, s.audit ? `${s.audit.PASS} pass, ${s.audit.FAIL} fail, ${s.audit["AT RISK"]} at risk, ${s.audit["NEEDS A HUMAN"]} for a person.` : "Not audited yet.", ["Open Audit", () => go("audit")]],
+    ["Upload", null, s.published ? `Upload the folder ${i.publish} as "Math" and the frontend folder in Stake Engine.` : "Publish the math first.", null],
+  ]
+  const next = steps.find(x => x[1] === false)
+  if (next) el.append(h("div.banner.warn", h("div", h("b", "Next: " + next[0]), next[2]), h("div.grow"), next[3] && h("button.btn.primary", { onclick: next[3][1] }, next[3][0])))
+  else el.append(h("div.banner.ok", h("div", h("b", "Every checked step is done"), "Play it at each size, clear the person-only audit items, then upload.")))
+  const table = h("table", { style: { marginTop: "14px" } })
+  steps.forEach((st, n) => table.append(h("tr",
+    h("td.faint", { style: { width: "28px" } }, n + 1), h("td", { style: { width: "110px", fontWeight: 600 } }, st[0]),
+    h("td", { style: { width: "80px" } }, st[1] === true ? h("span.ok", "Done") : st[1] === false ? h("span.warn", "To do") : h("span.faint", "By hand")),
+    h("td.muted", st[2]), h("td", { style: { textAlign: "right" } }, st[3] && h("button.link", { onclick: st[3][1] }, st[3][0])))))
+  el.append(table)
+}
