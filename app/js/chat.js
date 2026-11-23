@@ -138,6 +138,13 @@ function proposal(card, ev) {
 
 async function send(text, opts = {}) {
   if (busy || !text.trim()) return
+  // Nothing connected: keep what was typed and say how to fix it, instead of sending into an error.
+  if (!app.state.providers.claude && !app.state.providers.openai) {
+    input.value = input.value || text
+    const t = currentThread(); t.querySelector(".nokey")?.remove()
+    t.append(h("div.banner.warn.nokey", h("div", h("b", "No AI is connected yet"), "Add a Claude or ChatGPT key and your message will send."), h("div.grow"), h("button.btn.primary.small", { onclick: async () => (await import("./main.js")).go("settings") }, "Open Settings")))
+    return scroll()
+  }
   busy = true; sendBtn.textContent = "Stop"
   last = { text, kind: opts.kind }
   const thread = currentThread(), chatId = chatKey(), game = app.game
@@ -164,7 +171,7 @@ async function send(text, opts = {}) {
     else if (ev.type === "file_changed") files.reloadIfOpen(ev.path)
     else if (ev.type === "note") bodyEl.append(h("div.note", ev.text))
     else if (ev.type === "usage") usageEl.textContent = usageLine({ ...ev, in: ev.in + ev.cacheRead + ev.cacheWrite })
-    else if (ev.type === "error") bodyEl.append(h("div.bad", ev.text))
+    else if (ev.type === "error") { if (who.textContent === "…") who.textContent = "Not sent"; bodyEl.append(h("div.bad", ev.text)) }
     else if (ev.type === "done" && !opts.compare) {
       const other = app.state.settings.models.find(m => app.state.providers[m.provider] && m.provider !== app.state.settings.models.find(x => x.id === ev.model)?.provider)
       if (other) usageEl.append("  ", h("button.link", { onclick: () => send(last.text, { ...last, compare: true, model: other.id, label: `Second opinion from ${other.label}` }) }, `Second opinion from ${other.label}`))

@@ -102,9 +102,10 @@ test("accept, accept with edits, and send back with a note", async () => {
 test("a chat is saved to disk and comes back", async () => {
   const events = []
   await chat.send({ chatId: "test-project", text: "hello there", model: "claude-opus-5-5" }, ev => events.push(ev))
-  assert.ok(events.some(e => e.type === "error"))                    // no key in the test, but the turn is still recorded
+  assert.ok(events.some(e => e.type === "error"))                    // no key in the test
   const file = path.join(process.env.CASINO_STUDIO_DATA, "chats", "test-project.json")
-  const saved = JSON.parse(fs.readFileSync(file, "utf8"))
-  assert.equal(saved.view[0].text, "hello there"); assert.equal(saved.view[1].role, "ai")
-  chat.reset("test-project"); assert.ok(!fs.existsSync(file))
+  // Regression: ISSUE-005 - a message that never reached a model must not be saved into the conversation.
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).view, [])
+  chat.history("test-project").push({ role: "user", text: "kept" })
+  chat.reset("test-project"); assert.ok(!fs.existsSync(file)); assert.deepEqual(chat.history("test-project"), [])
 })

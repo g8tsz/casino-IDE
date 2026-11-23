@@ -212,6 +212,8 @@ export async function send({ chatId, text, label, model, kind, game, mode, skill
     emit({ type: "done", model: r.model, totals, touched: [...touched] })
   } catch (e) {
     emit({ type: "error", text: e.message || String(e) })
+    // A message that never reached a model (no key, unknown model) is not part of the conversation.
+    if (!entry.who) c.view.splice(c.view.indexOf(entry) - 1, 2)
   } finally {
     persist(c)
   }
