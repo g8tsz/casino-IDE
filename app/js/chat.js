@@ -8,6 +8,26 @@ let msgs, input, modelSel, modeSeg, chipsEl, sendBtn, busy = false
 let mode = "agent"
 const attached = new Set()
 let last = null      // { text, kind } of the last question, for a second opinion
+let busyChat = "main"
+// One conversation per project: each has its own messages here and its own history on the backend.
+const threads = new Map()
+const chatKey = () => app.game || "main"
+function currentThread() {
+  const key = chatKey()
+  if (!threads.has(key)) {
+    const t = h("div.thread", h("div.muted", app.game ? `This chat belongs to ${app.game}. Ask for anything on the way from idea to upload: design a mechanic, write the math, generate symbols, fix an audit failure, write the rules page. Every reply shows what it cost.` : "Open a project to get a chat for it. This one is for general questions."))
+    threads.set(key, t); msgs.append(t)
+  }
+  return threads.get(key)
+}
+export function switchProject() {
+  if (!msgs) return
+  const cur = currentThread()
+  for (const t of threads.values()) t.hidden = t !== cur
+  if (title) title.textContent = app.game || "General"
+  scroll()
+}
+let title
 
 function modelOptions() {
   clear(modelSel).append(h("option", { value: "auto" }, "Auto (best for the job)"))
@@ -37,10 +57,12 @@ async function send(text, opts = {}) {
   if (busy || !text.trim()) return
   busy = true; sendBtn.textContent = "Stop"
   last = { text, kind: opts.kind }
-  msgs.append(h("div.msg.user", opts.label || text))
+  const thread = currentThread(), chatId = chatKey(), game = app.game
+  busyChat = chatId
+  thread.append(h("div.msg.user", opts.label || text))
   const box = h("div.msg.ai"), who = h("div.who", "…"), bodyEl = h("div"), usageEl = h("div.usage")
   let think = null, textEl = null, raw = ""
-  box.append(who, bodyEl, usageEl); msgs.append(box); scroll()
+  box.append(who, bodyEl, usageEl); thread.append(box); scroll()
   const cards = new Map()
   const skillNames = [...attached]; attached.clear(); drawChips()
   const onEvent = ev => {
@@ -75,7 +97,7 @@ async function send(text, opts = {}) {
     scroll()
   }
   try {
-    await api.stream("/chat", { chatId: "main", text, model: opts.model || modelSel.value, kind: opts.kind, game: app.game, mode: opts.mode || mode, skillNames, context: files.context(), compare: !!opts.compare }, onEvent)
+    await api.stream("/chat", { chatId, text, model: opts.model || modelSel.value, kind: opts.kind, game, mode: opts.mode || mode, skillNames, context: files.context(), compare: !!opts.compare }, onEvent)
   } catch (e) { bodyEl.append(h("div.bad", e.message)) }
   busy = false; sendBtn.textContent = "Send"
   refreshSpend(); refreshGame()
@@ -85,13 +107,15 @@ export function mount(el) {
   modelSel = h("select", { title: "Which AI answers" })
   modeSeg = h("div.seg", h("button.on", { title: "Can read, write files and run commands (you approve each)", onclick: e => setMode("agent", e.target) }, "Agent"), h("button", { title: "Read-only: answers and reads, never changes anything", onclick: e => setMode("ask", e.target) }, "Ask"))
   const setMode = (m, btn) => { mode = m; for (const b of modeSeg.children) b.classList.toggle("on", b === btn) }
-  msgs = h("div", { id: "msgs" }, h("div.muted", "Ask for anything on the way from idea to upload: design a mechanic, write the math, fix an audit failure, write the rules page. Auto picks Claude or ChatGPT for the job; every reply shows what it cost."))
+  msgs = h("div", { id: "msgs" })
+  title = h("span.chatname")
   input = h("textarea", { placeholder: "Message the AI  (Enter sends, Shift+Enter for a new line)" })
   chipsEl = h("div.chips")
-  sendBtn = h("button.btn.primary", { onclick: () => busy ? api.post("/chat/stop", { chatId: "main" }) : go() }, "Send")
+  sendBtn = h("button.btn.primary", { onclick: () => busy ? api.post("/chat/stop", { chatId: busyChat }) : go() }, "Send")
   const go = () => { const t = input.value; input.value = ""; send(t) }
   input.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!busy) go() } }
-  el.append(h("div.chathead", modelSel, modeSeg, h("div.grow"), h("button.link", { title: "Start a new conversation", onclick: async () => { await api.post("/chat/reset", { chatId: "main" }); clear(msgs) } }, "New")),
+  el.append(h("div.chathead", title, h("div.grow"), h("button.link", { title: "Clear this project's conversation and start again", onclick: async () => { await api.post("/chat/reset", { chatId: chatKey() }); threads.get(chatKey())?.remove(); threads.delete(chatKey()); switchProject() } }, "New chat")),
+    h("div.chathead", modelSel, modeSeg),
     msgs, h("div.chatfoot", chipsEl, input, h("div.row", h("span.faint", { style: { fontSize: "11px" } }, "Skills load themselves; attach one from Skills to force it."), h("div.grow"), sendBtn)))
   modelOptions()
 }

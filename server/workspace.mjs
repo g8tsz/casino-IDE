@@ -96,6 +96,22 @@ export async function search(query, relDir = "", { max = 200, regex = false } = 
   return hits
 }
 
+// Copies the bundled kit and Slot Engine tools into a games folder that does not have them yet. Never overwrites.
+export async function installKit() {
+  const done = []
+  for (const name of ["_game-kit", "_slot-engine"]) {
+    const from = path.join(APP_DIR, "kit", name), to = path.join(root(), name)
+    if (!has(from)) throw new Error("The bundled kit is missing from this install.")
+    if (has(to)) continue
+    await fsp.cp(from, to, { recursive: true })
+    done.push(name)
+  }
+  return done
+}
+export function buildDirs(gameAbs) {
+  return ["math/__build__", "math-slot-engine/__build__", "math-sdk/library"].map(d => path.join(gameAbs, d)).filter(has)
+}
+
 // ---------- games ----------
 const MATH_SPOTS = ["upload/Math", "Math", "math/upload/Math", "math/stake_upload", "math/__build__/publish_files",
   "math-slot-engine/__build__/publish_files", "math/library/publish_files", "math-sdk/library/publish_files", "math"]

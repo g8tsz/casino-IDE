@@ -1,12 +1,12 @@
-// App shell: navigation, current game, the build-step chips, and the output drawer.
+// App shell: the project sidebar, navigation, the build-step chips, and the output drawer with its terminal.
 import * as api from "./api.js"
 import { h, clear, toast, modal, closeModal, money } from "./ui.js"
 import * as home from "./home.js"
 import * as files from "./files.js"
 import * as maths from "./maths.js"
-import * as sound from "./sound.js"
 import * as art from "./art.js"
-import * as play from "./play.js"
+import * as sound from "./sound.js"
+import * as preview from "./preview.js"
 import * as audit from "./audit.js"
 import * as skills from "./skills.js"
 import * as spend from "./spend.js"
@@ -16,7 +16,7 @@ import * as chat from "./chat.js"
 export const app = { state: null, game: "", info: null, view: "home" }
 const VIEWS = [
   ["home", "Overview", home], ["files", "Files", files], ["maths", "Maths", maths], ["art", "Art", art], ["sound", "Sounds", sound],
-  ["play", "Play", play], ["audit", "Audit", audit], null, ["skills", "Skills", skills], ["spend", "AI spend", spend], ["settings", "Settings", settingsView],
+  ["audit", "Audit", audit], null, ["skills", "Skills", skills], ["spend", "AI spend", spend], ["settings", "Settings", settingsView],
 ]
 const main = document.getElementById("main")
 
@@ -32,6 +32,18 @@ export function go(view, arg) {
   el.hidden = false
 }
 
+// ---------- projects sidebar ----------
+function drawProjects() {
+  const box = clear(document.getElementById("projects"))
+  const list = app.state.games
+  if (!list.length) box.append(h("div.empty", "No projects yet. Start one with New, or Add a game folder you already have."))
+  // The one you are working on first, then the rest by name.
+  for (const g of [...list].sort((a, b) => (b.id === app.game) - (a.id === app.game) || a.id.localeCompare(b.id))) {
+    box.append(h("div.proj" + (g.id === app.game ? ".on" : ""), { title: g.id, onclick: () => setGame(g.id) }, h("i"), h("span.nm", g.id),
+      h("button.x", { title: "Take off the list (the folder is not touched)", onclick: async e => { e.stopPropagation(); await api.post("/games/remove", { id: g.id }); if (app.game === g.id) { await reloadGames(); await setGame("") } else await reloadGames() } }, "×")))
+  }
+  document.getElementById("projname").textContent = app.game || "No project open"
+}
 export async function refreshGame() {
   app.info = app.game ? await api.get("/game", { id: app.game }).catch(() => null) : null
   const s = app.info?.steps, box = clear(document.getElementById("steps"))
@@ -47,17 +59,16 @@ export async function refreshGame() {
 export async function setGame(id) {
   app.game = id
   try { localStorage.setItem("studio.game", id) } catch {}
-  document.getElementById("game").value = id
+  drawProjects()
+  chat.switchProject()
+  preview.close()
   await refreshGame()
   go(app.view)
 }
 export async function reloadGames(select) {
   app.state = await api.get("/state")
-  const sel = clear(document.getElementById("game"))
-  sel.append(h("option", { value: "" }, "(no game)"))
-  for (const g of app.state.games) sel.append(h("option", { value: g.id }, g.id))
-  sel.append(h("option", { value: "+add" }, "Add an existing game…"))
-  if (select) await setGame(select)
+  if (select !== undefined && select !== null) return setGame(select)
+  drawProjects()
 }
 export async function refreshSpend() {
   const s = await api.get("/spend").catch(() => null)
@@ -68,34 +79,34 @@ export async function refreshSpend() {
   pill.style.color = budget > 0 && s.month.usd >= budget ? "var(--bad)" : ""
 }
 
-// ---------- output drawer ----------
+// ---------- output drawer + terminal ----------
 const jobs = new Map()
 let shown = null
-const outEl = document.getElementById("output"), logEl = document.getElementById("outlog")
+const outEl = document.getElementById("output"), logEl = document.getElementById("outlog"), termIn = document.getElementById("terminput")
+// Simulators draw a full-screen progress box with terminal codes: keep the words, drop the drawing.
+const tidy = text => text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "\n").replace(/^[\s│┌┐└┘─█-]*$/gm, "").replace(/[│┌┐└┘]/g, "").replace(/\n{2,}/g, "\n")
 function drawJobs() {
   const tabs = clear(document.getElementById("jobtabs"))
-  for (const j of [...jobs.values()].slice(-6)) {
-    tabs.append(h("button.jobtab." + (j.code == null ? "run" : j.code === 0 ? "done" : "fail") + (shown === j.id ? ".on" : ""), { onclick: () => showJob(j.id) }, j.title))
-  }
+  for (const j of [...jobs.values()].slice(-6)) tabs.append(h("button.jobtab." + (j.code == null ? "run" : j.code === 0 ? "done" : "fail") + (shown === j.id ? ".on" : ""), { onclick: () => showJob(j.id) }, j.title))
   const cur = jobs.get(shown)
   document.getElementById("jobkill").hidden = !cur || cur.code != null
+  termIn.hidden = !(cur && cur.terminal && cur.code == null)
 }
+function paint(job) { logEl.textContent = tidy(job.log.slice(-200000)); logEl.scrollTop = logEl.scrollHeight }
 function showJob(id) {
   shown = id; outEl.classList.remove("closed")
-  logEl.textContent = jobs.get(id)?.log || ""
-  logEl.scrollTop = logEl.scrollHeight
+  const job = jobs.get(id); if (job) paint(job)
   drawJobs()
+  if (job?.terminal) termIn.focus()
 }
 // Follow a started job; resolves with its exit code. onData gets each new piece of output.
-export function watchJob(id, title, onData) {
-  const job = { id, title, log: "", code: null }
+export function watchJob(id, title, onData, extra = {}) {
+  const job = { id, title, log: "", code: null, ...extra }
   jobs.set(id, job); showJob(id)
   return new Promise(resolve => {
     api.follow(id, ev => {
-      if (ev.type === "data") {
-        job.log += ev.text; onData?.(ev.text, job.log)
-        if (shown === id) { const stick = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30; logEl.textContent = job.log.slice(-200000); if (stick) logEl.scrollTop = logEl.scrollHeight }
-      } else if (ev.type === "end") { job.code = ev.code; drawJobs(); resolve(ev.code) }
+      if (ev.type === "data") { job.log += ev.text; onData?.(ev.text, job.log); if (shown === id) paint(job) }
+      else if (ev.type === "end") { job.code = ev.code; drawJobs(); resolve(ev.code) }
     }).catch(() => { job.code = -1; drawJobs(); resolve(-1) })
   })
 }
@@ -103,22 +114,31 @@ export async function runCommand(command, cwd, title) {
   const { id } = await api.post("/run", { command, cwd, title })
   return watchJob(id, title || command)
 }
+async function openTerminal() {
+  const live = [...jobs.values()].find(j => j.terminal && j.code == null)
+  if (live) return showJob(live.id)
+  const { id } = await api.post("/term/open", { cwd: app.game || "" })
+  watchJob(id, "Terminal" + (app.game ? ": " + app.game : ""), null, { terminal: true })
+}
+const history = []; let hist = 0
+termIn.onkeydown = async e => {
+  if (e.key === "Enter" && termIn.value.trim()) {
+    const text = termIn.value; termIn.value = ""; history.push(text); hist = history.length
+    await api.post("/term/send", { id: shown, text }).catch(err => toast(err.message))
+  } else if (e.key === "ArrowUp" && hist > 0) { termIn.value = history[--hist]; e.preventDefault() }
+  else if (e.key === "ArrowDown") { termIn.value = history[++hist] || ""; hist = Math.min(hist, history.length) }
+}
 
-// Games are listed only once added here (or created with New game). Removing one from the list never deletes its folder.
+// ---------- dialogs ----------
 function addGameDialog() {
-  document.getElementById("game").value = app.game
-  const name = h("input", { type: "text", placeholder: "folder name, for example spore-kingdom", style: { width: "100%" } }), err = h("div.bad")
+  const name = h("input", { type: "text", placeholder: "folder name, for example moon-miner", style: { width: "100%" } }), err = h("div.bad")
   const add = async () => { try { await api.post("/games/add", { id: name.value.trim() }); closeModal(); await reloadGames(name.value.trim()) } catch (e) { err.textContent = e.message } }
   name.onkeydown = e => { if (e.key === "Enter") add() }
-  const mine = h("div.stack", { style: { gap: "4px", margin: "12px 0" } })
-  for (const g of app.state.games) mine.append(h("div.row", h("span", g.id), h("div.grow"), h("button.link", { title: "Takes it off the list. The folder is not touched.", onclick: async () => { await api.post("/games/remove", { id: g.id }); if (app.game === g.id) app.game = ""; closeModal(); await reloadGames(app.game) } }, "Remove from list")))
-  modal([h("h2", "Add an existing game"), h("p.muted", `Type the name of a game folder inside ${app.state.workspace}. Only games you add or create show up in the app.`), name, err,
-    app.state.games.length ? h("div", h("h3", { style: { marginTop: "14px" } }, "In the app now"), mine) : null,
+  modal([h("h2", "Add an existing game"), h("p.muted", `Type the name of a game folder inside ${app.state.workspace}. Only games you add or create show up as projects.`), name, err,
     h("div.row", { style: { justifyContent: "flex-end", marginTop: "10px" } }, h("button.btn", { onclick: closeModal }, "Close"), h("button.btn.primary", { onclick: add }, "Add"))])
   name.focus()
 }
-
-function newGameDialog() {
+export function newGameDialog() {
   const f = { folder: h("input", { type: "text", placeholder: "moon-miner" }), name: h("input", { type: "text", placeholder: "Moon Miner" }),
     family: h("select", h("option", { value: "slot-engine" }, "Slot game: Slot Engine 0.4 math (default)"), h("option", { value: "burst" }, "Burst game: a character does one action per bet"), h("option", { value: "slot" }, "Slot game: 7x5 cluster tumble with frontend base")),
     unit: h("input", { type: "text", placeholder: "grab" }), buys: h("input", { type: "text", placeholder: "four names, cheapest first, comma separated" }), organic: h("input", { type: "text", placeholder: "bonus name a normal bet can find" }) }
@@ -145,21 +165,21 @@ function newGameDialog() {
 async function boot() {
   const rail = document.getElementById("rail")
   for (const v of VIEWS) rail.append(v ? h("button", { "data-view": v[0], onclick: () => go(v[0]) }, v[1]) : h("div.sep"))
-  await reloadGames()
-  document.getElementById("game").onchange = e => e.target.value === "+add" ? addGameDialog() : setGame(e.target.value)
+  app.state = await api.get("/state")
   document.getElementById("newgame").onclick = newGameDialog
-  document.getElementById("playbtn").onclick = () => go("play")
+  document.getElementById("addgame").onclick = addGameDialog
+  document.getElementById("playbtn").onclick = () => preview.open()
   document.getElementById("spendpill").onclick = () => go("spend")
   document.getElementById("outtoggle").onclick = () => outEl.classList.toggle("closed")
+  document.getElementById("termopen").onclick = () => openTerminal().catch(e => toast(e.message))
   document.getElementById("jobkill").onclick = () => shown && api.post("/run/kill", { id: shown })
   document.getElementById("chattoggle").onclick = () => document.getElementById("chat").classList.toggle("closed")
   chat.mount(document.getElementById("chat"))
   let saved = ""; try { saved = localStorage.getItem("studio.game") || "" } catch {}
   app.game = app.state.games.some(g => g.id === saved) ? saved : ""
-  document.getElementById("game").value = app.game
+  drawProjects(); chat.switchProject()
   await refreshGame()
   go("home")
   refreshSpend()
 }
-export { newGameDialog }
 boot().catch(e => { main.append(h("div.view", h("div.banner.bad", h("div", h("b", "Casino Studio could not start"), e.message)))) })

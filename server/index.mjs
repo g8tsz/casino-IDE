@@ -16,6 +16,9 @@ import * as chat from "./ai/chat.mjs"
 import * as claude from "./ai/claude.mjs"
 import * as openai from "./ai/openai.mjs"
 import * as images from "./ai/images.mjs"
+import * as imgtools from "./imgtools.mjs"
+import * as rgsproxy from "./rgsproxy.mjs"
+import * as auditrun from "./auditrun.mjs"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const APP = path.resolve(HERE, "..", "app")
@@ -80,7 +83,7 @@ async function api(req, res, url) {
   switch (m + " " + p) {
     case "GET /state": {
       const s = settings.publicView()
-      return json(res, { settings: s, workspace: ws.root(), workspaceOk: ws.looksLikeGames(), repo: ws.repoRoot(), games: await ws.games(), defaultFun: DEFAULT_FUN,
+      return json(res, { settings: s, workspace: ws.root(), workspaceOk: ws.looksLikeGames(), ffmpeg: true, repo: ws.repoRoot(), games: await ws.games(), defaultFun: DEFAULT_FUN,
         providers: { claude: claude.available(), openai: openai.available() }, images: images.available(), lgs: { port: LGS_PORT, web: LGS_WEB_PORT } })
     }
     case "GET /games": return json(res, await ws.games())
@@ -122,7 +125,7 @@ async function api(req, res, url) {
     case "GET /math": {
       const info = ws.gameInfo(q.get("game"))
       if (!info.publish) return json(res, { info, stats: null })
-      return json(res, { info, stats: await analyze(ws.resolve(info.publish), settings.load().funRules) })
+      return json(res, { info, stats: await analyze(ws.resolve(info.publish), settings.load().funRules, ws.buildDirs(ws.resolve(q.get("game")))) })
     }
     case "POST /math/run": {
       const b = await body(req)
@@ -147,6 +150,17 @@ async function api(req, res, url) {
 
     case "GET /audit": return json(res, auditor.last(q.get("game")))
     case "POST /audit": { const b = await body(req); return json(res, await auditor.audit(b.game)) }
+    case "POST /audit/run": {
+      const b = await body(req)
+      if (!(await lgsUp())) throw new Error("Start the local game server first (Preview → Start), then run it again.")
+      const send = sse(res)
+      try {
+        const report = await auditrun.run(b.game, { lgs: { rgs: `http://localhost:${LGS_PORT}`, web: `http://localhost:${LGS_WEB_PORT}` }, self: `http://localhost:${serverPort}`, onProgress: text => send({ type: "progress", text }) })
+        send({ type: "done", report })
+      } catch (e) { send({ type: "error", text: e.message || String(e) }) }
+      return res.end()
+    }
+    case "GET /audit/shot": return serveFile(res, auditrun.shotFile(q.get("game"), q.get("name")))
     case "GET /audit/md": { const r = auditor.last(q.get("game")); return json(res, { markdown: r ? auditor.markdown(r) : "" }) }
     case "GET /audit/prompt": return json(res, { prompt: auditor.reviewPrompt() })
 
@@ -185,6 +199,36 @@ async function api(req, res, url) {
       return json(res, { path: oggRel, bytes: (await fsp.stat(ws.resolve(oggRel))).size })
     }
 
+    case "POST /image/resize": { const b = await body(req); return json(res, await imgtools.resize(b)) }
+    case "POST /image/sheet": { const b = await body(req); return json(res, await imgtools.sheet(b)) }
+    case "POST /workspace/setup": {
+      const copied = await ws.installKit()
+      const dir = path.join(ws.root(), "_slot-engine")
+      const j = fs.existsSync(path.join(dir, "node_modules")) ? null : proc.start({ command: 'npm install --no-audit --no-fund --cache "%TEMP%\\npm-cache-studio"', cwd: dir, title: "Set up game tools" })
+      return json(res, { copied, id: j?.id || null })
+    }
+    case "POST /term/open": {
+      const b = await body(req)
+      const cwd = ws.resolve(b.cwd || "")
+      // A PowerShell that reads commands from its input: the folder and variables carry over between commands.
+      const j = proc.start({ command: "powershell -NoLogo -NoProfile -Command -", cwd, title: "Terminal" })
+      j.child.stdin.write('function prompt { "" }; Write-Host ("PS " + (Get-Location).Path + ">")\n')
+      return json(res, { id: j.id })
+    }
+    case "POST /term/send": {
+      const b = await body(req), j = proc.get(b.id)
+      if (!j || j.ended) return json(res, { error: "That terminal has closed." }, 400)
+      j.events.emit("data", "> " + b.text + "\n"); j.log += "> " + b.text + "\n"
+      j.child.stdin.write(b.text + '\nWrite-Host ("PS " + (Get-Location).Path + ">")\n')
+      return json(res, { ok: true })
+    }
+    case "GET /replay/info": {
+      // Modes and how many books each has, for the replay picker.
+      const info = ws.gameInfo(q.get("game"))
+      if (!info.publish) return json(res, { modes: [] })
+      const stats = await analyze(ws.resolve(info.publish), settings.load().funRules)
+      return json(res, { modes: stats.modes.map(m => ({ name: m.name, cost: m.cost, books: m.rows || 0 })), web: `http://localhost:${LGS_WEB_PORT}/play/${q.get("game")}/index.html`, rgs: `http://localhost:${LGS_PORT}` })
+    }
     case "POST /image": { const b = await body(req); return json(res, await images.generate(b)) }
     case "GET /image/gallery": return json(res, await images.gallery(q.get("dir") || ""))
 
@@ -213,11 +257,13 @@ async function api(req, res, url) {
   json(res, { error: "Unknown API route: " + m + " " + p }, 404)
 }
 
+let serverPort = 7795
 export async function startServer({ port = 7795, token = "", secretBox = null } = {}) {
   if (secretBox) settings.setSecretBox(secretBox)
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", "http://127.0.0.1")
     try {
+      if (await rgsproxy.handle(req, res, url)) return
       if (url.pathname.startsWith("/api/")) {
         // Only this app's own page may call the API.
         const origin = req.headers.origin
@@ -235,7 +281,8 @@ export async function startServer({ port = 7795, token = "", secretBox = null } 
     }
   })
   await new Promise((resolve, reject) => { server.once("error", reject); server.listen(port, "127.0.0.1", resolve) })
-  return { port: server.address().port, token, close: () => { proc.killAll(); server.close() } }
+  serverPort = server.address().port
+  return { port: serverPort, token, close: () => { proc.killAll(); server.close() } }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,0 +1,33 @@
+
+<script>
+/* PREVIEW BUILD ONLY (claude.ai page). Stands in for the Stake RGS with a sample of the real books from math/.
+   The shipped frontend/index.html has none of this. */
+(function(){
+  const P=JSON.parse(document.getElementById('preview-books').textContent), API=1e6;
+  const q=new URLSearchParams(location.search);
+  if(!q.get('rgs_url')){ q.set('sessionID','preview'); q.set('rgs_url','https://preview.rgs'); try{ history.replaceState(null,'','?'+q); }catch(e){} }
+  let bal=10000*API, active=null; window.__force=null;
+  const levels=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1000].map(x=>Math.round(x*API));
+  const json=(d,st=200)=>new Response(JSON.stringify(d),{status:st,headers:{'Content-Type':'application/json'}});
+  const realFetch=window.fetch.bind(window);
+  window.fetch=async(url,opt={})=>{
+    const u=String(url); if(!u.startsWith('https://preview.rgs')) return realFetch(url,opt);
+    const path=u.slice('https://preview.rgs'.length), body=opt.body?JSON.parse(opt.body):{};
+    const B=()=>({amount:bal,currency:'USD'});
+    if(path==='/wallet/authenticate') return json({balance:B(),config:{minBet:levels[0],maxBet:levels[levels.length-1],stepBet:levels[0],defaultBetLevel:API,betLevels:levels,betModes:Object.fromEntries(Object.entries(P).map(([k,v])=>[k,{costMultiplier:v.cost}]))},round:null});
+    if(path==='/wallet/play'){
+      const m=P[body.mode]; if(!m) return json({code:'ERR_VAL'},400);
+      const debit=body.amount*m.cost; if(debit>bal) return json({code:'ERR_IPB'},400);
+      let pool=m.books; const f=window.__force; window.__force=null; document.querySelectorAll('[data-f]').forEach(x=>x.style.outline='');
+      if(f){ const x=m.extra.concat(m.books).filter(b=>b.criteria===f); if(x.length) pool=x; }
+      const b=pool[Math.floor(Math.random()*pool.length)]; bal-=debit;
+      const r={betID:b.id,mode:body.mode,event:b.id,amount:body.amount,payoutMultiplier:b.payoutMultiplier/100,payout:body.amount*b.payoutMultiplier/100,active:b.payoutMultiplier>0,state:b.events,criteria:b.criteria};
+      active=r.active?r:null; return json({balance:B(),round:r});
+    }
+    if(path==='/wallet/end-round'){ if(active){ bal+=active.payout; active=null; } return json({balance:B()}); }
+    if(path==='/wallet/balance') return json({balance:B()});
+    return json({code:'NOT_FOUND'},404);
+  };
+
+})();
+</script>

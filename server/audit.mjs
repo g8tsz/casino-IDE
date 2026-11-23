@@ -276,9 +276,10 @@ export async function audit(gameId) {
   return finish(report)
 }
 
+export const store = report => finish(report)
 function finish(report) {
   const counts = { PASS: 0, FAIL: 0, "AT RISK": 0, "NEEDS A HUMAN": 0, "N/A": 0 }
-  for (const it of report.items) counts[it.verdict]++
+  for (const it of report.items) counts[it.verdict] = (counts[it.verdict] || 0) + 1
   report.counts = counts
   const dir = path.join(settings.DATA_DIR, "audits")
   fs.mkdirSync(dir, { recursive: true })
@@ -290,7 +291,7 @@ export function last(gameId) {
 }
 export function markdown(r) {
   const c = r.counts, ev = it => it.evidence.map(e => `\`${e.file}:${e.line}\``).join(", ")
-  const lines = [`# Engine review self-check: ${r.game}`, "", `${c.PASS} PASS · ${c.FAIL} FAIL · ${c["AT RISK"]} AT RISK · ${c["NEEDS A HUMAN"]} NEEDS A HUMAN · ${c["N/A"]} N/A. Code reading only; the game was not run.`, ""]
+  const lines = [`# Engine review self-check: ${r.game}`, "", `${c.PASS} PASS · ${c.FAIL} FAIL · ${c["AT RISK"]} AT RISK · ${c["NEEDS A HUMAN"]} NEEDS A HUMAN · ${c["N/A"]} N/A. ${r.ran ? "Code reading plus a run on the local game server." : "Code reading only; the game was not run."}`, ""]
   for (const v of ["FAIL", "AT RISK"]) for (const it of r.items.filter(i => i.verdict === v)) {
     lines.push(`## [${it.id}] ${it.title}: ${v}`, `**Found:** ${it.found}${it.evidence.length ? " " + ev(it) : ""}`, `**Fix:** ${it.fix}`, "")
   }

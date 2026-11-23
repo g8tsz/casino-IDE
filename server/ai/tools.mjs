@@ -83,7 +83,7 @@ export async function execute(name, input, { onOutput, onImage, game } = {}) {
     case "math_stats": {
       const info = ws.gameInfo(input.game)
       if (!info.publish) return "No published math found for " + input.game + " (no index.json)."
-      const r = await analyze(ws.resolve(info.publish), settings.load().funRules)
+      const r = await analyze(ws.resolve(info.publish), settings.load().funRules, ws.buildDirs(ws.resolve(input.game)))
       return JSON.stringify({ folder: info.publish, modes: r.modes.map(m => ({ name: m.name, cost: m.cost, rtp: m.rtp, maxWin: m.maxWin, maxWinChance: m.maxProb, hitRate: m.hitRate, swing: m.std, rows: m.rows, winSizes: m.buckets })),
         stakeChecks: r.stake, funRules: r.fun }, null, 1)
     }

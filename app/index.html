@@ -9,29 +9,34 @@
 <body>
 <header id="top">
   <div class="brand"><span class="chip"></span>Casino Studio</div>
-  <label class="gamepick">Game
-    <select id="game"></select>
-  </label>
-  <button id="newgame" class="btn ghost" title="Start a new game from the kit">New game</button>
+  <div id="projname" class="projname"></div>
   <div id="steps" class="steps"></div>
   <div class="grow"></div>
   <button id="spendpill" class="pill" title="AI spend">AI today $0.00</button>
-  <button id="playbtn" class="btn primary">Play</button>
+  <button id="playbtn" class="btn primary">Preview</button>
   <button id="chattoggle" class="btn ghost" title="Show or hide the AI chat">AI chat</button>
 </header>
 <div id="body">
-  <nav id="rail"></nav>
+  <aside id="side">
+    <div class="sidehead"><span>Projects</span><span class="grow"></span>
+      <button id="addgame" class="link" title="Add a game folder that already exists">Add</button>
+      <button id="newgame" class="link" title="Start a new game from the kit">New</button></div>
+    <div id="projects"></div>
+    <nav id="rail"></nav>
+  </aside>
   <main id="main"></main>
   <aside id="chat"></aside>
 </div>
 <section id="output" class="closed">
   <div class="outbar">
     <button id="outtoggle" class="link">Output</button>
+    <button id="termopen" class="link" title="Open a terminal in the current project folder">Terminal</button>
     <div id="jobtabs"></div>
     <div class="grow"></div>
     <button id="jobkill" class="link" hidden>Stop</button>
   </div>
   <pre id="outlog"></pre>
+  <input id="terminput" type="text" placeholder="Type a command and press Enter" hidden autocomplete="off" spellcheck="false">
 </section>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>

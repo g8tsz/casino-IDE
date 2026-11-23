@@ -33,9 +33,21 @@ export const DEFAULT_FUN = {
 }
 
 const cache = new Map()
-async function readTable(file, cost) {
+// lookUpTableSegmented_<mode>.csv from the Slot Engine build: id, criteria, base game win, free game win.
+async function readSegments(file) {
+  const rows = []
+  for await (const line of readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity })) {
+    if (!line) continue
+    const p = line.split(",")
+    rows[Number(p[0])] = { bonus: Number(p[3]) > 0 || /free|bonus/i.test(p[1]), base: Number(p[2]) || 0, free: Number(p[3]) || 0 }
+  }
+  return rows
+}
+async function readTable(file, cost, segFile) {
   const st = fs.statSync(file)
-  const key = file + "|" + st.mtimeMs + "|" + st.size + "|" + cost
+  const seg = segFile && fs.existsSync(segFile) ? await readSegments(segFile) : null
+  let bonusW = 0, freePay = 0, segPay = 0
+  const key = file + "|" + st.mtimeMs + "|" + st.size + "|" + cost + "|" + (seg ? fs.statSync(segFile).mtimeMs : "")
   if (cache.has(key)) return cache.get(key)
   let rows = 0, W = 0, sum = 0, sumSq = 0, max = 0, maxW = 0, hitW = 0, backW = 0, evenW = 0, tenW = 0, hundredW = 0
   let idsOk = true, firstId = null, stepOk = true, weightsOk = true, badLines = 0
@@ -50,6 +62,8 @@ async function readTable(file, cost) {
     if (id !== firstId + rows) idsOk = false
     if (!Number.isInteger(w) || w <= 0) weightsOk = false
     if (raw % 10 !== 0) stepOk = false
+    const sg = seg?.[id]
+    if (sg) { if (sg.bonus) bonusW += w; freePay += w * sg.free; segPay += w * (sg.base + sg.free) }
     rows++
     const x = raw / 100
     W += w; sum += w * x; sumSq += w * x * x
@@ -70,6 +84,7 @@ async function readTable(file, cost) {
     std: Math.sqrt(Math.max(variance, 0)) / cost,
     buckets: BUCKETS.map((b, i) => ({ key: b.key, label: b.label, prob: W ? bucketW[i] / W : 0, rtpShare: sum ? bucketPay[i] / sum : 0 })),
     idsOk: idsOk && firstId === 0, firstId, stepOk, weightsOk, badLines,
+    bonusRate: seg && W ? bonusW / W : null, bonusShare: seg && segPay ? freePay / segPay : null,
   }
   cache.set(key, out)
   return out
@@ -78,7 +93,7 @@ async function readTable(file, cost) {
 const pct = (v, d = 3) => (v * 100).toFixed(d) + "%"
 const oneIn = p => p > 0 ? "1 in " + (1 / p >= 100 ? Math.round(1 / p).toLocaleString("en-US") : (1 / p).toFixed(1)) : "never"
 
-export async function analyze(publishDir, funOverrides) {
+export async function analyze(publishDir, funOverrides, buildDirs = []) {
   const fun = { ...DEFAULT_FUN, ...(funOverrides || {}) }
   const result = { dir: publishDir, modes: [], stake: [], fun: [], ok: false, error: null, fun_thresholds: fun }
   const check = (list, id, label, pass, detail, mode) => list.push({ id, label, pass: !!pass, detail: detail || "", mode: mode || "" })
@@ -100,7 +115,8 @@ export async function analyze(publishDir, funOverrides) {
     if (!m.weights || !fs.existsSync(tableFile)) mode.missing.push(m.weights || "weights file")
     if (!m.events || !fs.existsSync(booksFile)) mode.missing.push(m.events || "books file")
     else { mode.booksBytes = fs.statSync(booksFile).size; if (!mode.booksBytes) mode.missing.push(m.events + " is empty") }
-    if (m.weights && fs.existsSync(tableFile)) Object.assign(mode, await readTable(tableFile, cost))
+    const segFile = [...buildDirs, publishDir, path.dirname(publishDir)].map(d => path.join(d, `lookUpTableSegmented_${m.name}.csv`)).find(f => fs.existsSync(f))
+    if (m.weights && fs.existsSync(tableFile)) Object.assign(mode, await readTable(tableFile, cost, segFile))
     result.modes.push(mode)
   }
   const withTable = result.modes.filter(m => m.rows)

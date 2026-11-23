@@ -1,0 +1,367 @@
+{
+  "payScale": {
+    "low": 2.65,
+    "high": 3.45
+  },
+  "baseWeights": {
+    "L1": 27,
+    "L2": 23,
+    "L3": 19,
+    "L4": 15,
+    "H1": 9,
+    "H2": 7,
+    "H3": 5,
+    "H4": 3,
+    "S": 1.75
+  },
+  "fsWeights": {
+    "L1": 27,
+    "L2": 23,
+    "L3": 19,
+    "L4": 15,
+    "H1": 9,
+    "H2": 7,
+    "H3": 5,
+    "H4": 3,
+    "S": 0.55
+  },
+  "grasp": {
+    "chance": 0.03,
+    "counts": [
+      1,
+      2,
+      3
+    ],
+    "countWeights": [
+      5,
+      3,
+      1
+    ]
+  },
+  "free": {
+    "throwWeights": [
+      30,
+      38,
+      22,
+      10
+    ],
+    "mults": [
+      2,
+      3,
+      5,
+      10,
+      25
+    ],
+    "multWeights": [
+      35,
+      30,
+      22,
+      10,
+      3
+    ],
+    "maxSticky": 12,
+    "combine": "sum",
+    "charge": 2,
+    "maxMult": 50
+  },
+  "buyScatterWeights": [
+    80,
+    17,
+    3
+  ],
+  "rtp": 0.965,
+  "luck": {
+    "throwWeights": [
+      10,
+      35,
+      35,
+      20
+    ],
+    "multWeights": [
+      15,
+      20,
+      25,
+      25,
+      15
+    ],
+    "fsWeights": {
+      "L1": 20,
+      "L2": 18,
+      "L3": 16,
+      "L4": 14,
+      "H1": 11,
+      "H2": 10,
+      "H3": 9,
+      "H4": 7,
+      "S": 0.6
+    }
+  },
+  "capLuck": {
+    "scatters": 6,
+    "throwWeights": [
+      0,
+      10,
+      40,
+      50
+    ],
+    "multWeights": [
+      0,
+      5,
+      15,
+      40,
+      40
+    ],
+    "fsWeights": {
+      "L1": 12,
+      "L2": 10,
+      "L3": 8,
+      "L4": 8,
+      "H1": 10,
+      "H2": 12,
+      "H3": 16,
+      "H4": 20,
+      "S": 0.6
+    }
+  },
+  "base": {
+    "naturalBooks": 100000,
+    "extraFreeSpinBooks": 3000,
+    "tailBooks": 300,
+    "tailMin": 500,
+    "capBooks": 20,
+    "freeSpinsOneIn": 210,
+    "tailOneIn": 100000,
+    "maxWinOneIn": 19000000,
+    "tierExtra": {
+      "bonus": [
+        1800,
+        [
+          3,
+          3,
+          3,
+          4
+        ]
+      ],
+      "bonus_fury": [
+        700,
+        [
+          5
+        ]
+      ],
+      "bonus_wrath": [
+        500,
+        [
+          6
+        ]
+      ]
+    }
+  },
+  "bonus": {
+    "cost": 100,
+    "naturalBooks": 15000,
+    "tailBooks": 400,
+    "tailMin": 1000,
+    "capBooks": 25,
+    "tailOneIn": 400,
+    "maxWinOneIn": 60000,
+    "buy": {
+      "scatters": 3,
+      "spins": 10,
+      "name": "bonus"
+    },
+    "free": {
+      "finale": {
+        "under": 40,
+        "counts": [
+          2,
+          3,
+          4
+        ],
+        "countWeights": [
+          5,
+          3,
+          2
+        ]
+      },
+      "cows": "spins",
+      "multWeights": [
+        40,
+        32,
+        19,
+        7,
+        2
+      ]
+    }
+  },
+  "ante": {
+    "cost": 1.5,
+    "freeSpinsMultiplier": 2
+  },
+  "bonus_fury": {
+    "cost": 300,
+    "label": "Warp Storm",
+    "free": {
+      "mults": [
+        5,
+        10,
+        15,
+        25,
+        50
+      ],
+      "multWeights": [
+        52,
+        27,
+        13,
+        6,
+        2
+      ],
+      "charge": 4,
+      "maxMult": 100,
+      "finale": {
+        "under": 120,
+        "counts": [
+          2,
+          3,
+          4
+        ],
+        "countWeights": [
+          5,
+          3,
+          2
+        ]
+      },
+      "cows": "spins",
+      "walk": true
+    },
+    "naturalBooks": 6000,
+    "tailBooks": 300,
+    "tailMin": 2500,
+    "capBooks": 25,
+    "tailOneIn": 400,
+    "maxWinOneIn": 20000,
+    "buy": {
+      "scatters": 5,
+      "spins": 12,
+      "name": "bonus_fury"
+    }
+  },
+  "bonus_wrath": {
+    "cost": 600,
+    "label": "Mothership",
+    "free": {
+      "mults": [
+        10,
+        15,
+        25,
+        50,
+        100
+      ],
+      "multWeights": [
+        56,
+        25,
+        12,
+        5,
+        2
+      ],
+      "charge": 6,
+      "maxMult": 250,
+      "finale": {
+        "under": 240,
+        "counts": [
+          2,
+          3,
+          4
+        ],
+        "countWeights": [
+          5,
+          3,
+          2
+        ]
+      },
+      "cows": "spins"
+    },
+    "naturalBooks": 6000,
+    "tailBooks": 300,
+    "tailMin": 4000,
+    "capBooks": 25,
+    "tailOneIn": 400,
+    "maxWinOneIn": 8000,
+    "buy": {
+      "scatters": 6,
+      "spins": 15,
+      "name": "bonus_wrath"
+    }
+  },
+  "hunt": {
+    "cost": 500,
+    "label": "Max Win Hunt",
+    "buy": {
+      "scatters": 0,
+      "spins": 4,
+      "name": "hunt"
+    },
+    "free": {
+      "throwWeights": [
+        0,
+        30,
+        45,
+        25
+      ],
+      "mults": [
+        15,
+        25,
+        50,
+        100,
+        200
+      ],
+      "multWeights": [
+        45,
+        28,
+        15,
+        8,
+        4
+      ],
+      "charge": 10,
+      "maxMult": 300,
+      "cows": "mult",
+      "noRetrigger": true
+    },
+    "naturalBooks": 6000,
+    "tailBooks": 300,
+    "tailMin": 3000,
+    "capBooks": 25,
+    "tailOneIn": 400,
+    "maxWinOneIn": 2000
+  },
+  "crop": {
+    "chance": 0.025,
+    "sizes": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "sizeWeights": [
+      16,
+      22,
+      24,
+      16,
+      10,
+      7,
+      5
+    ],
+    "symWeights": [
+      20,
+      18,
+      16,
+      14,
+      10,
+      9,
+      7,
+      6
+    ]
+  }
+}

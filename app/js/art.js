@@ -15,6 +15,7 @@ const KINDS = {
 }
 const s = { kind: "Symbol set", style: "", items: KINDS["Symbol set"].items, size: "1024x1024", transparent: true, quality: "", where: "art", reference: "" }
 let running = false
+const picked = new Set()
 
 export async function render(el) {
   el.append(h("h2", "Art"), h("div.sub", "Generate game art with ChatGPT's image model while you work: symbols, backgrounds, logos, characters. Each image is its own file in the game folder."))
@@ -35,11 +36,32 @@ export async function render(el) {
   const count = () => s.items.split("\n").filter(l => l.trim()).length
   const runBtn = h("button.btn.primary", { disabled: !app.state.images, onclick: generate }, "Generate")
 
+  // Generated art is 1024 px and heavy. Game-ready copies are small WebP files in the frontend; originals stay.
+  const countEl = h("span.muted", picked.size + " picked")
+  const rSize = h("select", { title: "Size of each game-ready image" }, [128, 192, 256, 384, 512, 1024, 1920].map(v => h("option", { value: v, selected: v === 256 }, v + " px")))
+  const outDir = () => `${app.info?.frontend || app.game + "/frontend"}/assets/${s.kind.includes("ackground") ? "backgrounds" : "symbols"}`
+  const chosen = () => { const list = [...picked].filter(p => p.startsWith(dirOf() + "/")); if (!list.length) toast("Tick the images to use first."); return list }
+  const kb = n => Math.round(n / 1024) + " KB"
+  const readyRow = h("div.row", { style: { marginBottom: "8px" } }, countEl,
+    h("button.link", { onclick: async () => { for (const im of await api.get("/image/gallery", { dir: dirOf() })) picked.add(im.path); drawGallery() } }, "all"), h("button.link", { onclick: () => { picked.clear(); drawGallery() } }, "none"), rSize,
+    h("button.btn", { title: "Shrinks the picked images to this size and saves them as WebP in the frontend", onclick: async () => {
+      const paths = chosen(); if (!paths.length) return
+      try { const r = await api.post("/image/resize", { paths, dest: outDir(), size: Number(rSize.value), square: !s.kind.includes("ackground") && s.kind !== "Logo", format: "webp" })
+        toast(`${r.length} saved to ${outDir()}: ${kb(r.reduce((a, x) => a + x.before, 0))} down to ${kb(r.reduce((a, x) => a + x.bytes, 0))}`, 7000) } catch (e) { toast(e.message, 7000) }
+    } }, "Make game-ready"),
+    h("button.btn", { title: "Packs the picked images into one sheet plus a JSON file with each frame's position", onclick: async () => {
+      const paths = chosen(); if (!paths.length) return
+      try { const r = await api.post("/image/sheet", { paths, dest: outDir(), name: "symbols", size: Math.min(512, Number(rSize.value)), format: "webp" })
+        toast(`Sheet saved: ${r.path} (${r.cols}×${r.rows}, ${kb(r.bytes)}) with ${r.atlas.split("/").pop()}`, 7000) } catch (e) { toast(e.message, 7000) }
+    } }, "Pack a sheet"))
+
   async function drawGallery(pending = []) {
+    countEl.textContent = picked.size + " picked"
     const list = await api.get("/image/gallery", { dir: dirOf() })
     clear(gallery)
     for (const p of pending) gallery.append(h("div.shot" + (p.error ? ".err" : ".wait"), p.error ? h("div", h("b", p.name), h("div", p.error)) : h("div", { style: { textAlign: "center" } }, p.name, h("div.faint", p.state))))
-    for (const im of list) gallery.append(h("div.shot", h("img.checker", { src: api.rawUrl(im.path) + "&v=" + Math.round(im.mtime), loading: "lazy", title: im.path }), h("div.nm", { title: im.name }, im.name),
+    for (const im of list) gallery.append(h("div.shot", h("img.checker", { src: api.rawUrl(im.path) + "&v=" + Math.round(im.mtime), loading: "lazy", title: im.path }),
+      h("label.row", { style: { gap: "5px", flexWrap: "nowrap", marginTop: "4px" } }, h("input", { type: "checkbox", checked: picked.has(im.path), onchange: e => { e.target.checked ? picked.add(im.path) : picked.delete(im.path); countEl.textContent = picked.size + " picked" } }), h("span.nm", { title: im.name, style: { marginTop: 0 } }, im.name)),
       h("div.row", { style: { gap: "8px" } }, h("span.faint", Math.round(im.bytes / 1024) + " KB"), h("div.grow"), h("button.link", { title: "Generate the next images to match this one", onclick: () => { s.reference = im.path; drawRef(); toast("New images will match " + im.name) } }, "Match this"))))
     if (!list.length && !pending.length) gallery.append(h("div.muted", "Nothing generated here yet."))
   }
@@ -78,6 +100,6 @@ export async function render(el) {
       h("div.row", size, h("label.row", { style: { gap: "5px" } }, h("input", { type: "checkbox", checked: s.transparent, onchange: e => { s.transparent = e.target.checked } }), "Transparent background"), quality, h("span.muted", "Save to"), where),
       h("div.row", runBtn, h("span.muted", `Model ${app.state.settings.imageModel}. One request per line; nothing is overwritten.`), h("div.grow"), refNote,
         h("button.btn", { onclick: () => chat.ask(`Write the art list for ${app.game}: read the game's math and rules to learn its real symbols, then give me one line per image as "file_name: description" plus one shared style line. If I say go, generate them with generate_image into ${app.game}/art/generated (transparent for symbols).`, { kind: "code", skills: ["slot-vfx-artist"] }) }, "Ask AI to plan the art"))),
-    h("h3", "Generated"), gallery))
+    h("h3", "Generated"), readyRow, gallery))
   drawRef(); drawGallery()
 }

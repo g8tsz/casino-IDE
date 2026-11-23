@@ -18,19 +18,24 @@ the games folder are left alone and not shown.
 
 ## What is in it
 
-| Panel | What it does |
+The left sidebar lists your **projects** (games you created or added); pick one and everything else follows it,
+including its own AI chat. The **Preview** button at the top right opens the game in a floating window.
+
+| Part | What it does |
 |---|---|
-| **Overview** | The path for the current game: start, design, maths, publish, frontend, sounds, play, audit, upload. Shows what is done and the next step. |
+| **Projects sidebar** | Every game you have created with New or added with Add, scrollable. The one you are on is at the top. Other folders in the games folder are not listed. |
+| **Overview** | The path for the current game: start, design, maths, publish, frontend, sounds, preview, audit, upload. Shows what is done and the next step. In an empty folder, "Set up this folder" copies the bundled kit and Slot Engine tools in. |
 | **Files** | Folder tree, search, and the Monaco code editor (the VS Code editor) with tabs. Ctrl+S saves. |
-| **AI chat** | Claude and ChatGPT in one thread. **Auto** picks the model by the kind of job (math, audit, code, wording, quick question); you can pick one by hand or ask the other for a second opinion. **Agent** mode reads, edits files and runs commands with your approval for each; **Ask** mode is read-only. Every reply shows its cost. |
-| **Maths** | Runs the simulation on this PC (Slot Engine `quick` / `math` / `publish`, or `run.py` for burst math), then reads the published lookup tables: RTP, max win, hit rate, swing per mode, **Stake checks**, **fun rules**, and how often each win size is dealt. "Full Stake verify" runs `_slot-engine/verify_publish.py`. |
-| **Art** | Image generation with OpenAI's GPT image models (the ChatGPT image generator): symbol sets, backgrounds, logos, characters. One shared style line, one file per image, transparent backgrounds, "match this" to keep a set consistent. Saved to `art/generated` or the frontend. The chat can do the same through its `generate_image` tool ("gen me some symbols"); each image asks for your OK and is counted in AI spend. Model and image prices are in Settings (prices are not pre-filled). |
-| **Sounds** | A synth: effects (two oscillators, FM, noise, filter sweep, envelope, note runs, echo, drive) and a 16-step music loop maker. Rendered locally, saved into the game as `.ogg` (ffmpeg) or `.wav`. Nothing sampled, nothing to license. |
-| **Play** | The game on the shared local game server (`_slot-engine`, real books) at the review sizes: 1024×576, 400×225, 800×450, 425×812. Social mode, language, a bad `rgs_url`, and forced outcomes. |
-| **Audit** | Engine's approval checklist as code checks, keyed by guideline ID, with `file:line` evidence that opens in the editor. Verdicts: PASS, FAIL, AT RISK, NEEDS A HUMAN, N/A. "Fix with AI" per finding; "Deep review with AI" runs Engine's full self-check prompt (`server/audit/engine-review-prompt.md`). |
-| **Skills** | The studio's casino skills, shipped with the app in `skills/` (64 of them: math, mechanics, audit, audio, UI, rules text, the kit guides). More folders can be added in Settings. The AI sees the list on each message and loads the one that fits; attach one to force it. |
-| **AI spend** | Cost and use per AI, per model, per kind of job and per game, from a local ledger of every request. Monthly budget with a warning. |
-| **Settings** | API keys, which model does which job, model prices, budget, approvals, fun-rule targets, folders. |
+| **AI chat** | One conversation per project. Claude and ChatGPT in one thread; **Auto** picks the model by the kind of job; second opinion from the other AI. **Agent** mode edits files, runs commands and generates images with your approval for each; **Ask** mode is read-only. Every reply shows its cost. Conversations last until the app is closed. |
+| **Maths** | Runs the simulation on this PC with a live bar per mode, then reads the published lookup tables: RTP, max win, hit rate, bonus frequency, swing, **Stake checks**, **fun rules**, and how often each win size is dealt. |
+| **Art** | Image generation with OpenAI's GPT image models: symbol sets, backgrounds, logos, characters, with a shared style line and "match this". **Make game-ready** shrinks picked images to WebP in the frontend; **Pack a sheet** makes one sprite sheet plus a JSON of frame positions (needs ffmpeg). |
+| **Sounds** | A synth: effects and a 16-step music loop maker, saved as `.ogg` or `.wav`. |
+| **Preview** (top right) | The game on the local game server in a floating window you can drag, dock, minimise or maximise. Menus: **Versions**, **Settings** (social mode, language, currency), **Local Testing** (force an outcome, bad `rgs_url`, restart the server), **Screen** (Desktop 1200×675, Laptop 1024×576, Popout S 400×225, Popout L 800×450, Mobile L 425×812, Mobile M 375×667, Mobile S 320×568), **Replay** (any book of any mode by event ID). |
+| **Audit** | Engine's approval checklist keyed by guideline ID. **Run the audit** reads code and math. **Run it too** also plays the game in a hidden window through a recording proxy: authenticate, play and end-round calls, Space bar, a zero balance, bet levels rewritten, a bad `rgs_url`, scrolling, outside requests, console errors, and a screenshot at each review size. |
+| **Terminal** (bottom bar) | A PowerShell in the project folder. The folder and variables carry over between commands. It is line-based: full-screen programs (editors, interactive prompts) do not work in it. |
+| **Skills** | The studio's casino skills, shipped with the app in `skills/`. More folders can be added in Settings. |
+| **AI spend** | Cost and use per AI, per model, per kind of job and per game. Monthly budget with a warning. |
+| **Settings** | API keys, which model does which job, model and image prices, budget, approvals, fun-rule targets, folders. |
 
 ## Connecting the AIs
 
@@ -55,17 +60,24 @@ cache.
 - `app/`: the page. Plain JavaScript modules, no build step.
 - Data that is yours and not the repo's (settings, keys, spend ledger, audit results) lives in `%USERPROFILE%\.casino-studio`.
 
-## Checks
+## Checks and packaging
 
 ```
 npm test          # backend: math numbers, path safety, routing, pricing, tool validation
 npm run smoke     # opens the desktop window once and checks the page booted
+npm run dist      # builds the Windows installer into dist/
 ```
+
+`kit/` holds a copy of the game kit (`_game-kit`) and the Slot Engine tools (`_slot-engine`, without its packages),
+so the app can set up an empty games folder on another PC. `verify_publish.py` also runs the Math SDK's own tests
+when a `math-sdk-main` folder sits next to the games folder; without it that one test is reported as failed.
 
 ## Limits to know about
 
-- The audit reads code and math files. It does not run the game: anything only a run or a person can settle is marked
-  AT RISK or NEEDS A HUMAN with what to do. Use Play for those.
+- The playing audit can only press Space and click the middle of the screen. If a game needs more than that to place a
+  bet, the bet checks stay "at risk" and say so. Text drawn on the canvas cannot be read; the screenshots are for that.
 - Fun rules are our own targets for feel, not Stake rules. Change them in Settings.
-- The Maths panel reads what is published. "As the reels make it" (before balancing) numbers are not shown.
-- The local game server reads games when it starts: restart it (Play → Restart server) after publishing new math.
+- The Maths panel shows the dealt numbers. Risk rating and max base bet are not shown: they need Stake's own rules.
+- The local game server reads games when it starts: restart it (Preview → Local Testing) after publishing new math or
+  adding a game.
+- The preview only works on this PC.

@@ -1,4 +1,6 @@
 // Desktop shell: starts the local backend on a random port with a session token and opens the window on it.
+// Driver mode: `electron . --audit-run job.json` plays a game headless for the audit and exits.
+if (process.argv.includes("--audit-run")) { require("./audit-run.cjs"); return }
 const { app, BrowserWindow, safeStorage, shell, Menu } = require("electron")
 const path = require("node:path")
 const crypto = require("node:crypto")
@@ -6,6 +8,7 @@ const { pathToFileURL } = require("node:url")
 
 let server = null
 async function createWindow() {
+  if (app.isPackaged) process.env.CASINO_STUDIO_PACKAGED = "1"
   const { startServer } = await import(pathToFileURL(path.join(__dirname, "..", "server", "index.mjs")).href)
   const token = crypto.randomBytes(24).toString("hex")
   server = await startServer({
@@ -33,7 +36,7 @@ async function createWindow() {
   await win.loadURL(`${home}/?t=${token}`)
   // Self-check used by `npm run smoke`: the page must boot and reach the backend through the session token.
   if (process.env.CASINO_STUDIO_SMOKE) {
-    const seen = await win.webContents.executeJavaScript("new Promise(r => setTimeout(() => r(document.querySelectorAll('#rail button').length + ' views, ' + (document.getElementById('game').options.length - 1) + ' games, encrypted keys: ' + JSON.stringify(document.querySelector('.banner.bad')?.innerText || 'ok')), 3000))")
+    const seen = await win.webContents.executeJavaScript("new Promise(r => setTimeout(() => r(document.querySelectorAll('#rail button').length + ' views, ' + document.querySelectorAll('#projects .proj').length + ' projects, start: ' + JSON.stringify(document.querySelector('.banner.bad')?.innerText || 'ok')), 3000))")
     console.log("SMOKE_OK " + seen); app.quit()
   }
 }

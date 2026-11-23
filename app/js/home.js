@@ -2,13 +2,20 @@
 import { h, mb } from "./ui.js"
 import { app, go, newGameDialog } from "./main.js"
 import * as chat from "./chat.js"
+import * as preview from "./preview.js"
+import * as api from "./api.js"
+import { watchJob, reloadGames } from "./main.js"
+import { toast } from "./ui.js"
 
 export function render(el) {
-  el.append(h("h2", app.game || "Casino Studio"), h("div.sub", app.game ? "Where this game stands, and what to do next." : "Pick a game at the top, or start a new one."))
-  if (!app.state.workspaceOk) el.append(h("div.banner.warn", { style: { marginBottom: "12px" } }, h("div", h("b", "Point Casino Studio at your games folder"), `${app.state.workspace} has no _game-kit folder, so New game, Maths runs and Play will not work from here.`), h("div.grow"), h("button.btn.primary", { onclick: () => go("settings") }, "Open Settings")))
+  el.append(h("h2", app.game || "Casino Studio"), h("div.sub", app.game ? "Where this game stands, and what to do next." : "Open a project in the sidebar, or start a new one."))
+  if (!app.state.workspaceOk) el.append(h("div.banner.warn", { style: { marginBottom: "12px" } }, h("div", h("b", "Point Casino Studio at your games folder"), `${app.state.workspace} has no _game-kit folder, so New game, Maths runs and Play will not work from here.`), h("div.grow"),
+    h("button.btn.primary", { title: "Copies the game kit and Slot Engine tools into this folder and installs their packages. Nothing existing is overwritten.", onclick: async () => {
+      try { const r = await api.post("/workspace/setup"); if (r.id) await watchJob(r.id, "Set up game tools"); toast("This folder is ready for games."); await reloadGames(app.game) } catch (e) { toast(e.message, 6000) }
+    } }, "Set up this folder"), h("button.btn", { onclick: () => go("settings") }, "Pick another folder")))
   if (!app.game || !app.info) {
     el.append(h("div.card.stack", h("div", "Everything needed to take a slot or burst game from an idea to a Stake upload lives here: files, AI, maths, sounds, play and audit."),
-      h("div.row", h("button.btn.primary", { onclick: newGameDialog }, "New game"), h("span.muted", app.state.games.length ? `${app.state.games.length} game${app.state.games.length > 1 ? "s" : ""} in the app` : "No games in the app yet. Start one, or add an existing folder from the Game list at the top."))))
+      h("div.row", h("button.btn.primary", { onclick: newGameDialog }, "New game"), h("span.muted", app.state.games.length ? `${app.state.games.length} game${app.state.games.length > 1 ? "s" : ""} in the app` : "No projects yet. Start one, or use Add in the Projects sidebar for a game folder you already have."))))
     return
   }
   const i = app.info, s = i.steps
@@ -19,7 +26,7 @@ export function render(el) {
     ["Publish", s.published, s.published ? `Upload files in ${i.publish}.` : "No index.json published yet.", ["Open Maths", () => go("maths")]],
     ["Frontend", s.frontend && s.size, !s.frontend ? "No frontend/index.html yet." : `${i.frontend}, ${mb(i.frontendBytes)}${s.size ? "" : " (over the 15 MB limit)"}.`, ["Open files", () => go("files", i.frontend || i.id)]],
     ["Sounds", s.sounds, s.sounds ? `Sounds in ${i.sfxDir}.` : "No sound folder yet. Make effects and a music loop with the synth.", ["Open Sounds", () => go("sound")]],
-    ["Play", null, "Play it on the local game server at every review size.", ["Open Play", () => go("play")]],
+    ["Preview", null, "Play it in the preview window at every review size, and replay any book.", ["Open Preview", () => preview.open()]],
     ["Audit", s.audit ? s.audit.FAIL === 0 : false, s.audit ? `${s.audit.PASS} pass, ${s.audit.FAIL} fail, ${s.audit["AT RISK"]} at risk, ${s.audit["NEEDS A HUMAN"]} for a person.` : "Not audited yet.", ["Open Audit", () => go("audit")]],
     ["Upload", null, s.published ? `Upload the folder ${i.publish} as "Math" and the frontend folder in Stake Engine.` : "Publish the math first.", null],
   ]

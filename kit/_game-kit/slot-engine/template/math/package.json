@@ -1,0 +1,23 @@
+{
+  "name": "__GAME_FOLDER__-math",
+  "version": "0.1.0",
+  "private": true,
+  "description": "__GAME_NAME__ math (Slot Engine 0.4). npm run math -> simulate + optimize + analyse; npm run publish -> Math upload folder + checks.",
+  "engines": { "node": ">=22.15.0" },
+  "scripts": {
+    "math": "tsx ./index.ts --slot-engine-run",
+    "quick": "cross-env SIM_SCALE=0.1 tsx ./index.ts --slot-engine-run",
+    "publish": "node ./publish.mjs",
+    "all": "npm run math && npm run publish"
+  },
+  "dependencies": {
+    "@slot-engine/core": "0.4.0",
+    "@slot-engine/optimizer": "0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "cross-env": "^7.0.3",
+    "tsx": "^4.20.6",
+    "typescript": "^5.8.0"
+  }
+}

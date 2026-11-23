@@ -50,11 +50,21 @@ input[type=checkbox] { accent-color: var(--blue); width: 15px; height: 15px; }
 .seg button.on { background: var(--blue); color: var(--blue-ink); font-weight: 600; }
 
 #body { flex: 1; display: flex; min-height: 0; }
-#rail { width: 132px; flex: none; border-right: 1px solid var(--line); background: var(--panel); padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; }
-#rail button { text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: var(--r); cursor: pointer; color: var(--muted); }
+#side { width: 190px; flex: none; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+.sidehead { display: flex; align-items: center; gap: 10px; padding: 9px 12px 5px; color: var(--faint); font-size: 11px; text-transform: none; letter-spacing: .3px; }
+#projects { flex: 1; min-height: 60px; overflow-y: auto; padding: 0 6px 6px; }
+#projects .empty { color: var(--faint); font-size: 12px; padding: 6px; }
+.proj { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r); cursor: pointer; color: #cfd0cf; }
+.proj:hover { background: var(--raise); } .proj.on { background: #24344f; color: #e3eeff; }
+.proj i { width: 7px; height: 7px; border-radius: 2px; background: var(--faint); flex: none; } .proj.on i { background: var(--gold); }
+.proj .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj .x { border: 0; background: none; color: var(--faint); cursor: pointer; visibility: hidden; padding: 0 2px; } .proj:hover .x { visibility: visible; } .proj .x:hover { color: var(--bad); }
+.projname { font-weight: 600; padding: 0 4px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rail { flex: none; border-top: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 1px; }
+#rail button { text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: var(--r); cursor: pointer; color: var(--muted); }
 #rail button:hover { background: var(--raise); color: var(--text); }
 #rail button.on { background: #24344f; color: #d6e6ff; }
-#rail .sep { height: 1px; background: var(--line); margin: 6px 4px; }
+#rail .sep { height: 1px; background: var(--line); margin: 5px 4px; }
 #main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .view { flex: 1; overflow: auto; padding: 18px 22px; min-height: 0; }
 .view.flush { padding: 0; display: flex; overflow: hidden; }
@@ -187,3 +197,29 @@ canvas.wave { width: 100%; height: 90px; background: var(--bg); border: 1px soli
 .item .id { color: var(--faint); font-family: var(--mono); }
 .spark { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
 .spark i { flex: 1; background: var(--blue); border-radius: 2px 2px 0 0; min-height: 1px; }
+
+/* chat threads */
+.thread { display: flex; flex-direction: column; gap: 12px; }
+.chatname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* terminal */
+#terminput { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); font-family: var(--mono); font-size: 12px; padding: 6px 12px; flex: none; }
+/* audit screenshots */
+.thumb { height: 74px; border: 1px solid var(--line2); border-radius: 4px; cursor: zoom-in; background: #000; }
+/* preview window */
+.pvwin { position: fixed; z-index: 40; background: #0b0c0f; border: 1px solid var(--line2); border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 18px 60px rgba(0, 0, 0, .6); overflow: hidden; }
+.pvwin.float { left: 6vw; top: 54px; width: min(1240px, 80vw); height: min(760px, 82vh); resize: both; min-width: 420px; min-height: 260px; }
+.pvwin.max { inset: 0; border-radius: 0; }
+.pvwin.dock { top: 44px; right: 0; bottom: 0; width: 46vw; border-radius: 0; border-width: 0 0 0 1px; }
+.pvwin.min { right: 16px; bottom: 34px; width: 520px; height: 41px; resize: none; } .pvwin.min .pvstage { display: none; }
+.pvmenu { display: flex; align-items: center; gap: 2px; padding: 5px 8px; flex: none; position: relative; background: #121418; border-bottom: 1px solid var(--line); }
+.pvmenu > button { border: 0; background: none; padding: 5px 11px; border-radius: 6px; cursor: pointer; color: #d5d6d8; white-space: nowrap; }
+.pvmenu > button:hover, .pvmenu > button.on { background: #23262d; }
+.pvmenu .wc { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line2); border-radius: 50%; margin-left: 4px; color: var(--muted); }
+.pvgrip { cursor: grab; color: var(--faint); padding: 0 6px 0 2px; user-select: none; letter-spacing: -2px; touch-action: none; }
+.pvscale { font-size: 12px; margin-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvstage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; background: #08090b; }
+.pvbox { transform-origin: center; flex: none; } .pvbox iframe { border: 0; background: #000; display: block; border-radius: 6px; }
+.popover { position: absolute; top: calc(100% + 2px); z-index: 45; background: #1a1c21; border: 1px solid var(--line2); border-radius: 8px; padding: 10px; min-width: 250px; display: flex; flex-direction: column; gap: 7px; box-shadow: 0 12px 40px rgba(0, 0, 0, .55); }
+.popover .mi { display: flex; justify-content: space-between; gap: 16px; border: 0; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; text-align: left; white-space: nowrap; }
+.popover .mi:hover { background: #262a32; } .popover .mi.on { background: var(--blue); color: var(--blue-ink); font-weight: 600; }
+.popover .kv { display: flex; gap: 10px; } .popover .kv b { width: 44px; flex: none; } .popover .kv span { color: var(--muted); word-break: break-all; }

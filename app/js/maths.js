@@ -40,10 +40,15 @@ async function run(step) {
     for (let i = 0; i < steps.length; i++) {
       running.at = i; draw()
       const { id } = await api.post("/math/run", { game: app.game, step: steps[i] })
+      const prog = {}
       const code = await watchJob(id, `${app.game}: math ${steps[i]}`, (_, log) => {
-        // Show the last progress-looking line while it runs.
-        const lines = log.trimEnd().split(/[\r\n]+/); const el = document.getElementById("runline")
-        if (el) el.textContent = lines[lines.length - 1].slice(0, 140)
+        // The simulator prints "Mode: base  1250/50000" as it goes: turn that into a bar per mode.
+        const tail = log.slice(-6000).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "\n")
+        for (const m of tail.matchAll(/Mode:\s*(\S+)\s+(\d+)\/(\d+)/g)) if (m[1] !== "N/A" && Number(m[3]) > 0) prog[m[1]] = [Number(m[2]), Number(m[3])]
+        const phase = /Starting analysis/.test(log.slice(-4000)) ? "Checking the result" : /Starting optimization|Optimization complete/.test(log.slice(-20000)) ? "Balancing to the target RTP" : ""
+        const el = document.getElementById("runline"); if (!el) return
+        el.replaceChildren(...Object.entries(prog).map(([mode, [done, total]]) => h("div.row", { style: { gap: "10px", margin: "3px 0" } }, h("div", { style: { width: "230px" } }, `Simulating ${mode}`),
+          h("div.bar", { style: { width: "260px" } }, h("i", { style: { width: Math.round(100 * done / total) + "%" } })), h("span.muted", `${num(done)} of ${num(total)}`))), phase ? h("div.muted", phase + "…") : "")
       })
       if (code !== 0) { toast(`The ${steps[i]} step stopped with an error: see Output.`); break }
     }
@@ -91,14 +96,14 @@ function overview() {
       const list = h("div.stack", { style: { gap: "6px" } })
       running.steps.forEach((sName, i) => list.append(h("div.row", h("div", { style: { width: "230px" } }, names[sName] || sName),
         h("div.bar", { style: { width: "260px" } }, h("i", { style: { width: i < running.at ? "100%" : i === running.at ? "45%" : "0" } })), h("span.muted", i < running.at ? "Done" : i === running.at ? "Running" : "Waiting"))))
-      box.append(h("div", h("h3", "Running"), list, h("div.faint.mono", { id: "runline", style: { marginTop: "6px" } })))
+      box.append(h("div", h("h3", "Running"), list, h("div", { id: "runline", style: { marginTop: "8px" } })))
     }
     pane.append(box)
   }
   if (s?.ok) {
     pane.append(h("div.row", { style: { margin: "18px 0 6px" } }, h("h3", "Published math"), h("span.muted", `${info.publish}, written ${ago(s.mtime)}`)))
-    const t = h("table", h("tr", h("th", "Mode"), h("th", "Cost"), h("th", "RTP"), h("th", "Hit rate"), h("th", "Max win"), h("th", "Max win chance"), h("th", "Rounds"), h("th", "Stake checks"), h("th", "Fun rules")))
-    for (const x of s.modes) t.append(h("tr", h("td", x.name), h("td", x.cost + "x"), h("td", x.rows ? pct(x.rtp, 3) : "?"), h("td", x.rows ? pct(x.hitRate) : "?"), h("td", x.rows ? num(x.maxWin) + "x" : "?"), h("td", x.rows ? oneIn(x.maxProb) : "?"), h("td", num(x.rows || 0)),
+    const t = h("table", h("tr", h("th", "Mode"), h("th", "Cost"), h("th", "RTP"), h("th", "Hit rate"), h("th", "Bonus"), h("th", "Max win"), h("th", "Max win chance"), h("th", "Rounds"), h("th", "Stake checks"), h("th", "Fun rules")))
+    for (const x of s.modes) t.append(h("tr", h("td", x.name), h("td", x.cost + "x"), h("td", x.rows ? pct(x.rtp, 3) : "?"), h("td", x.rows ? pct(x.hitRate) : "?"), h("td", { title: x.bonusShare != null ? `${pct(x.bonusShare)} of the return comes from the bonus` : "Needs the Slot Engine build files" }, x.bonusRate == null ? "–" : x.kind === "buy" ? "Bought" : x.bonusRate > 0 ? oneIn(x.bonusRate) : "None"), h("td", x.rows ? num(x.maxWin) + "x" : "?"), h("td", x.rows ? oneIn(x.maxProb) : "?"), h("td", num(x.rows || 0)),
       h("td", x.stakePass ? h("span.ok", "✓ Pass") : h("span.bad", "✕ Failed")), h("td", x.funFailed ? h("span.warn", `✕ ${x.funFailed} failed`) : h("span.ok", "✓ All pass"))))
     pane.append(t)
   }
