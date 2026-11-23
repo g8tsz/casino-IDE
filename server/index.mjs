@@ -183,6 +183,7 @@ async function api(req, res, url) {
     case "GET /settings": return json(res, settings.publicView())
     case "POST /settings": { const b = await body(req); const out = settings.save(b); chat.invalidateSystem(); return json(res, out) }
     case "POST /settings/key": { const b = await body(req); settings.setKey(b.provider, (b.key || "").trim()); return json(res, settings.publicView()) }
+    case "POST /settings/datadir": { const b = await body(req); return json(res, { dataDir: settings.moveDataTo(b.path), restart: true }) }
     case "GET /models/live": return json(res, await (q.get("provider") === "openai" ? openai : claude).listModels())
 
     case "POST /sound/save": {

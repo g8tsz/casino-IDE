@@ -82,7 +82,12 @@ export async function render(el) {
 
   // --- workspace ---
   const wsIn = h("input", { type: "text", value: s.workspace, placeholder: app.state.workspace, style: { flex: 1 } })
+  const dataIn = h("input", { type: "text", value: s.nextDataDir, style: { flex: 1 } })
   const roots = h("input", { type: "text", value: (s.skillRoots || []).join("; "), placeholder: "Extra skill folders, separated by ;", style: { flex: 1 } })
   el.append(h("div.card.stack", { style: { marginTop: "12px" } }, h("h3", "Folders"), h("div.row", h("span", { style: { width: "120px" } }, "Games folder"), wsIn), h("div.row", h("span", { style: { width: "120px" } }, "More skills"), roots),
+    h("div.row", h("span", { style: { width: "120px" } }, "Saved data"), dataIn, h("button.btn", { onclick: async () => {
+      try { const r = await api.post("/settings/datadir", { path: dataIn.value }); toast(`Copied to ${r.dataDir}. Close and reopen Casino Studio to start using it.`, 8000); redraw() } catch (e) { toast(e.message, 7000) }
+    } }, "Move here")),
+    h("div.muted", s.nextDataDir !== s.dataDir ? `Saved data moves to ${s.nextDataDir} the next time the app starts. Right now it is still using ${s.dataDir}.` : "Saved data is your settings, API keys, saved chats, spend history and audit results."),
     h("div", h("button.btn.primary", { onclick: () => savePatch({ workspace: wsIn.value.trim(), skillRoots: roots.value.split(";").map(x => x.trim()).filter(Boolean) }) }, "Save"))))
 }

@@ -4,7 +4,23 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-export const DATA_DIR = process.env.CASINO_STUDIO_DATA || path.join(os.homedir(), ".casino-studio")
+// Where settings, keys, saved chats, the spend ledger and audit results are kept. Order: CASINO_STUDIO_DATA,
+// then the folder named in <home>/.casino-studio/location.txt (set from Settings), then <home>/.casino-studio.
+const HOME_DIR = path.join(os.homedir(), ".casino-studio")
+const POINTER = path.join(HOME_DIR, "location.txt")
+function pointed() { try { const p = fs.readFileSync(POINTER, "utf8").trim(); return p && fs.existsSync(p) ? p : "" } catch { return "" } }
+export const DATA_DIR = process.env.CASINO_STUDIO_DATA || pointed() || HOME_DIR
+// Copies everything to a new folder and points the app at it. Takes effect the next time the app starts.
+export function moveDataTo(target) {
+  const dest = path.resolve(String(target || "").trim())
+  if (!path.isAbsolute(String(target || "").trim())) throw new Error("Give the full path of the folder, for example Z:\\casino-studio-data.")
+  fs.mkdirSync(dest, { recursive: true })
+  if (dest !== DATA_DIR && fs.existsSync(DATA_DIR)) fs.cpSync(DATA_DIR, dest, { recursive: true, filter: src => path.basename(src) !== "location.txt" })
+  fs.mkdirSync(HOME_DIR, { recursive: true })
+  fs.writeFileSync(POINTER, dest)
+  return dest
+}
+export const nextDataDir = () => process.env.CASINO_STUDIO_DATA || pointed() || HOME_DIR
 const FILE = path.join(DATA_DIR, "settings.json")
 
 // Prices are USD per 1M tokens. Claude prices: Anthropic price list cached 2026-11-03.
@@ -86,7 +102,7 @@ export function keySource(provider) {
 export function publicView() {
   const s = load()
   const { keys, ...rest } = s
-  return { ...rest, keyStatus: { claude: keySource("claude"), openai: keySource("openai") }, encrypted: !!box?.available() }
+  return { ...rest, dataDir: DATA_DIR, nextDataDir: nextDataDir(), keyStatus: { claude: keySource("claude"), openai: keySource("openai") }, encrypted: !!box?.available() }
 }
 export function modelInfo(id) {
   return load().models.find(m => m.id === id) || null
