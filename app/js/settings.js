@@ -14,7 +14,7 @@ export async function render(el) {
   const keyRow = (provider, label, hint) => {
     const input = h("input", { type: "password", placeholder: s.keyStatus[provider] ? "Key " + s.keyStatus[provider] + ". Paste a new one to replace it." : hint, style: { flex: 1, minWidth: "260px" }, autocomplete: "off" })
     return h("div.row", h("div", { style: { width: "90px", fontWeight: 600 } }, label), h("span." + (s.keyStatus[provider] ? "ok" : "muted"), { style: { width: "150px" } }, s.keyStatus[provider] ? "Connected" : "Not connected"), input,
-      h("button.btn", { onclick: async () => { if (!input.value.trim()) return; await api.post("/settings/key", { provider, key: input.value }); toast(label + " key saved."); redraw() } }, "Save key"),
+      h("button.btn", { onclick: async () => { if (!input.value.trim()) return toast("Paste the key into the box first."); await api.post("/settings/key", { provider, key: input.value }); toast(label + " key saved."); redraw() } }, "Save key"),
       s.keyStatus[provider].startsWith("saved") && h("button.btn.danger", { onclick: async () => { await api.post("/settings/key", { provider, key: "" }); redraw() } }, "Remove"),
       h("button.btn", { title: "Ask the provider which models this key can use", onclick: async () => {
         try { const list = await api.get("/models/live", { provider }); const known = new Set(s.models.map(m => m.id)); const fresh = list.filter(m => !known.has(m.id))
@@ -39,13 +39,13 @@ export async function render(el) {
   const drawModels = () => {
     clear(mt).append(h("tr", h("th", "Model id"), h("th", "Name"), h("th", "From"), h("th", "Input $/1M"), h("th", "Output $/1M"), h("th", "Cached input $/1M"), h("th", "Cache write $/1M"), h("th", "")))
     models.forEach((m, i) => {
-      const cell = (key, w, type = "number") => h("input", { type: type === "number" ? "number" : "text", step: "0.001", value: m[key] ?? "", style: { width: w + "px" }, onchange: e => { m[key] = type === "number" ? Number(e.target.value) : e.target.value; delete m.unverified } })
+      const cell = (key, w0, type = "number", w = type === "number" ? 68 : w0 - 20) => h("input", { type: type === "number" ? "number" : "text", step: "0.001", value: m[key] ?? "", style: { width: w + "px" }, onchange: e => { m[key] = type === "number" ? Number(e.target.value) : e.target.value; delete m.unverified } })
       mt.append(h("tr", h("td", cell("id", 170, "text")), h("td", cell("label", 150, "text")), h("td", h("select", { onchange: e => { m.provider = e.target.value } }, ["claude", "openai"].map(p => h("option", { value: p, selected: m.provider === p }, p === "claude" ? "Claude" : "ChatGPT")))),
         h("td", cell("in", 80)), h("td", cell("out", 80)), h("td", cell("cacheRead", 80)), h("td", cell("cacheWrite", 80)), h("td", m.unverified && h("span.warn", { title: "Starting value only. Check it against the provider's price page." }, "check price "), h("button.link", { onclick: () => { models.splice(i, 1); drawModels() } }, "Remove"))))
     })
   }
   drawModels()
-  el.append(h("div.card.stack", { style: { marginTop: "12px" } }, h("h3", "Models and prices"), h("div.muted", "Spend is tokens times these prices. Claude prices are Anthropic's list prices. The ChatGPT rows are starting values: check them against OpenAI's price page, and add the models you use."), mt,
+  el.append(h("div.card.stack", { style: { marginTop: "12px" } }, h("h3", "Models and prices"), h("div.muted", "Spend is tokens times these prices. Claude prices are Anthropic's list prices. The ChatGPT rows are starting values: check them against OpenAI's price page, and add the models you use."), h("div", { style: { overflowX: "auto" } }, mt),
     h("div.row", h("button.btn", { onclick: () => { models.push({ id: "", label: "", provider: "openai", in: 0, out: 0, cacheRead: 0, cacheWrite: 0 }); drawModels() } }, "Add a model"), h("button.btn.primary", { onclick: () => savePatch({ models: models.filter(m => m.id) }) }, "Save models"))))
 
   // --- image generation ---
