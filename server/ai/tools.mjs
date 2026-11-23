@@ -24,15 +24,32 @@ export const TOOLS = [
     schema: { type: "object", properties: { game: str }, required: ["game"], additionalProperties: false } },
   { name: "run_audit", write: false, description: "Run the pre-submission audit (Engine approval checklist as code checks) on a game folder and return each guideline's verdict and evidence.",
     schema: { type: "object", properties: { game: str }, required: ["game"], additionalProperties: false } },
-  { name: "write_file", write: true, description: "Create or overwrite a text file in the workspace with the full contents. The user approves each write.",
-    schema: { type: "object", properties: { path: str, contents: str }, required: ["path", "contents"], additionalProperties: false } },
+  { name: "write_file", write: true, description: "Create or overwrite a text file in the workspace with the full contents. The user sees the reason and a before/after diff, and can accept it, edit it or send it back.",
+    schema: { type: "object", properties: { path: str, contents: str, reason: { type: "string", description: "One plain sentence the user reads before this happens: what it changes and why." } }, required: ["path", "contents", "reason"], additionalProperties: false } },
   { name: "edit_file", write: true, description: "Replace one exact piece of text in a file. old_text must appear exactly once. Prefer this over write_file for small changes.",
-    schema: { type: "object", properties: { path: str, old_text: str, new_text: str }, required: ["path", "old_text", "new_text"], additionalProperties: false } },
+    schema: { type: "object", properties: { path: str, old_text: str, new_text: str, reason: { type: "string", description: "One plain sentence the user reads before this happens: what it changes and why." } }, required: ["path", "old_text", "new_text", "reason"], additionalProperties: false } },
   { name: "run_command", write: true, description: "Run a shell command on the user's PC (Windows; cwd is relative to the workspace). Use it for simulations, builds, tests and checks. The user approves each command. Output is returned when it ends (10 minute limit).",
-    schema: { type: "object", properties: { command: str, cwd: str }, required: ["command"], additionalProperties: false } },
+    schema: { type: "object", properties: { command: str, cwd: str, reason: { type: "string", description: "One plain sentence the user reads before this happens: what it changes and why." } }, required: ["command", "reason"], additionalProperties: false } },
   { name: "generate_image", write: true, description: "Generate one image with OpenAI's image model and save it in the workspace (symbols, backgrounds, logos, UI art). One call per image: for a set of symbols call it once per symbol and repeat the same style description in every prompt so the set matches. Describe subject, style, lighting and framing; for symbols say single centred object, no text, and set transparent. Pass reference (a workspace image path) to match an existing image. Costs money per image; the user approves each one. Returns the saved path.",
-    schema: { type: "object", properties: { prompt: str, name: str, dir: str, size: str, transparent: { type: "boolean" }, reference: str }, required: ["prompt", "name", "dir"], additionalProperties: false } },
+    schema: { type: "object", properties: { prompt: str, name: str, dir: str, size: str, transparent: { type: "boolean" }, reference: str, reason: { type: "string", description: "One plain sentence the user reads before this happens: what it changes and why." } }, required: ["prompt", "name", "dir", "reason"], additionalProperties: false } },
 ]
+
+// For a file change: what the file holds now and what it would hold after, so the user can see the diff first.
+// Throws when an edit cannot apply (so nothing is proposed that would fail).
+export async function prepareChange(name, input) {
+  if (name !== "write_file" && name !== "edit_file") return null
+  let before = "", isNew = false
+  try {
+    const f = await ws.read(input.path)
+    if (f.text === undefined) throw new Error(`${input.path} is not a text file the editor can change.`)
+    before = f.text
+  } catch (e) { if (e.code === "ENOENT") isNew = true; else throw e }
+  if (name === "write_file") return { path: input.path, before, after: input.contents, isNew }
+  if (isNew) throw new Error(`${input.path} does not exist, so there is nothing to edit. Use write_file to create it.`)
+  const count = before.split(input.old_text).length - 1
+  if (count !== 1) throw new Error(`old_text appears ${count} times in ${input.path}; it must appear exactly once.`)
+  return { path: input.path, before, after: before.replace(input.old_text, () => input.new_text), isNew: false }
+}
 
 export function validate(tool, input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return "input is not an object"

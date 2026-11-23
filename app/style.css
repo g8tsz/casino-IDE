@@ -231,3 +231,15 @@ canvas.wave { width: 100%; height: 90px; background: var(--bg); border: 1px soli
 .popover .mi { display: flex; justify-content: space-between; gap: 16px; border: 0; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; text-align: left; white-space: nowrap; }
 .popover .mi:hover { background: #262a32; } .popover .mi.on { background: var(--blue); color: var(--blue-ink); font-weight: 600; }
 .popover .kv { display: flex; gap: 10px; } .popover .kv b { width: 44px; flex: none; } .popover .kv span { color: var(--muted); word-break: break-all; }
+
+/* proposed changes */
+.reason { color: var(--text); margin: 2px 0 6px; font-family: inherit; font-size: 12.5px; }
+.reason::before { content: "Why: "; color: var(--muted); }
+.diff { font-family: var(--mono); font-size: 11.5px; line-height: 1.5; border: 1px solid var(--line); border-radius: 4px; max-height: 240px; overflow: auto; background: #0e1013; }
+.diff div { white-space: pre; padding: 0 6px; min-width: max-content; }
+.diff .add { background: rgba(92, 192, 129, .16); color: #b9ecca; } .diff .del { background: rgba(236, 106, 95, .16); color: #f3bdb8; }
+.diff .gap { color: var(--faint); background: #15181d; }
+.diffstat { font-size: 11.5px; color: var(--muted); margin: 4px 0; } .diffstat .ok, .diffstat .bad { font-family: var(--mono); }
+.sendback { display: flex; gap: 6px; margin-top: 6px; } .sendback input { flex: 1; min-width: 0; font-size: 12px; }
+.dialog.wide { width: min(1180px, 96vw); }
+#diffhost { height: 62vh; border: 1px solid var(--line); border-radius: 4px; }

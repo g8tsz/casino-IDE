@@ -10,7 +10,7 @@ let current = null
 
 const LANG = { js: "javascript", mjs: "javascript", cjs: "javascript", ts: "typescript", tsx: "typescript", jsx: "javascript", json: "json", html: "html", css: "css", md: "markdown", py: "python", svelte: "html", yml: "yaml", yaml: "yaml", csv: "plaintext", ps1: "powershell" }
 
-function loadMonaco() {
+export function loadMonaco() {
   return new Promise(resolve => {
     if (monaco) return resolve(monaco)
     window.require.config({ paths: { vs: "/monaco/vs" } })

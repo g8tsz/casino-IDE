@@ -59,8 +59,52 @@ test("Auto routes by the kind of job", () => {
 })
 test("tool inputs are validated before they run", () => {
   const write = TOOLS.find(t => t.name === "write_file")
-  assert.equal(validate(write, { path: "a.txt", contents: "x" }), null)
-  assert.ok(validate(write, { path: "a.txt" }))
-  assert.ok(validate(write, { path: 5, contents: "x" }))
-  assert.ok(validate(write, { path: "a", contents: "x", extra: 1 }))
+  assert.equal(validate(write, { path: "a.txt", contents: "x", reason: "why" }), null)
+  assert.ok(validate(write, { path: "a.txt", contents: "x" }))                 // a change must say why
+  assert.ok(validate(write, { path: "a.txt", reason: "why" }))
+  assert.ok(validate(write, { path: 5, contents: "x", reason: "why" }))
+  assert.ok(validate(write, { path: "a", contents: "x", reason: "why", extra: 1 }))
+})
+
+// ---- changes are shown before they happen; chats are saved ----
+const { prepareChange } = await import("../server/ai/tools.mjs")
+const settingsMod = await import("../server/settings.mjs")
+test("a proposed edit carries before and after, and a bad edit is refused before asking", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cs-ws-"))
+  settingsMod.save({ workspace: dir })
+  fs.writeFileSync(path.join(dir, "a.txt"), "one\ntwo\nthree\n")
+  const c = await prepareChange("edit_file", { path: "a.txt", old_text: "two", new_text: "TWO", reason: "r" })
+  assert.equal(c.before, "one\ntwo\nthree\n"); assert.equal(c.after, "one\nTWO\nthree\n"); assert.equal(c.isNew, false)
+  await assert.rejects(prepareChange("edit_file", { path: "a.txt", old_text: "nope", new_text: "x" }))
+  const n = await prepareChange("write_file", { path: "new/b.txt", contents: "hi" })
+  assert.equal(n.isNew, true); assert.equal(n.before, "")
+  assert.equal(await prepareChange("run_command", { command: "dir" }), null)
+})
+test("accept, accept with edits, and send back with a note", async () => {
+  const dir = settingsMod.load().workspace
+  const run = async answer => {
+    const events = []
+    const p = chat.runToolCall({ name: "edit_file", input: { path: "a.txt", old_text: "one", new_text: "ONE", reason: "Capitalise the first line." }, emit: ev => { events.push(ev); if (ev.type === "approval") setTimeout(() => chat.approve(ev.id, answer), 5) } })
+    return { result: await p, events }
+  }
+  let r = await run({ ok: false, note: "use 1 instead" })
+  assert.ok(r.result.error); assert.match(r.result.text, /use 1 instead/)
+  assert.equal(fs.readFileSync(path.join(dir, "a.txt"), "utf8"), "one\ntwo\nthree\n")           // nothing written
+  const ap = r.events.find(e => e.type === "approval")
+  assert.equal(ap.reason, "Capitalise the first line."); assert.ok(ap.change.before.includes("one")); assert.ok(ap.change.after.includes("ONE"))
+  r = await run({ ok: true, contents: "mine\ntwo\nthree\n" })
+  assert.match(r.result.text, /edited your change/)
+  assert.equal(fs.readFileSync(path.join(dir, "a.txt"), "utf8"), "mine\ntwo\nthree\n")
+  fs.writeFileSync(path.join(dir, "a.txt"), "one\n")
+  r = await run({ ok: true })
+  assert.equal(fs.readFileSync(path.join(dir, "a.txt"), "utf8"), "ONE\n")
+})
+test("a chat is saved to disk and comes back", async () => {
+  const events = []
+  await chat.send({ chatId: "test-project", text: "hello there", model: "claude-opus-5-5" }, ev => events.push(ev))
+  assert.ok(events.some(e => e.type === "error"))                    // no key in the test, but the turn is still recorded
+  const file = path.join(process.env.CASINO_STUDIO_DATA, "chats", "test-project.json")
+  const saved = JSON.parse(fs.readFileSync(file, "utf8"))
+  assert.equal(saved.view[0].text, "hello there"); assert.equal(saved.view[1].role, "ai")
+  chat.reset("test-project"); assert.ok(!fs.existsSync(file))
 })

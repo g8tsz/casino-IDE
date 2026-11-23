@@ -173,7 +173,8 @@ async function api(req, res, url) {
       try { await chat.send(b, send) } catch (e) { send({ type: "error", text: e.message || String(e) }) }
       return res.end()
     }
-    case "POST /chat/approve": { const b = await body(req); chat.approve(b.id, b.ok); return json(res, { ok: true }) }
+    case "POST /chat/approve": { const b = await body(req); chat.approve(b.id, { ok: !!b.ok, note: b.note, contents: b.contents }); return json(res, { ok: true }) }
+    case "GET /chat/history": return json(res, chat.history(q.get("chatId") || "main"))
     case "POST /chat/stop": { const b = await body(req); chat.stop(b.chatId || "main"); return json(res, { ok: true }) }
     case "POST /chat/reset": { const b = await body(req); chat.reset(b.chatId || "main"); return json(res, { ok: true }) }
     case "POST /chat/route": { const b = await body(req); return json(res, chat.route(b.model, b.kind, b.text || "")) }
