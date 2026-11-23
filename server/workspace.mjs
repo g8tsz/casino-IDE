@@ -9,10 +9,14 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const APP_DIR = path.resolve(HERE, "..")
 const SKIP = new Set(["node_modules", ".git", "__pycache__", ".cache", "__build__", "dist", ".venv"])
 
+// The games folder: the one chosen in Settings, else CASINO_STUDIO_WORKSPACE, else the folder this app sits in.
 export function root() {
   const s = settings.load()
-  return s.workspace && fs.existsSync(s.workspace) ? path.resolve(s.workspace) : path.resolve(APP_DIR, "..")
+  for (const dir of [s.workspace, process.env.CASINO_STUDIO_WORKSPACE]) if (dir && fs.existsSync(dir)) return path.resolve(dir)
+  return path.resolve(APP_DIR, "..")
 }
+// True when the workspace has the studio's game kit, i.e. it really is a games folder.
+export const looksLikeGames = () => fs.existsSync(path.join(root(), "_game-kit"))
 export function repoRoot() { return path.resolve(root(), "..") }
 
 // Resolve a workspace-relative path; anything that escapes the root is refused.

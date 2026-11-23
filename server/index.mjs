@@ -80,7 +80,7 @@ async function api(req, res, url) {
   switch (m + " " + p) {
     case "GET /state": {
       const s = settings.publicView()
-      return json(res, { settings: s, workspace: ws.root(), repo: ws.repoRoot(), games: await ws.games(), defaultFun: DEFAULT_FUN,
+      return json(res, { settings: s, workspace: ws.root(), workspaceOk: ws.looksLikeGames(), repo: ws.repoRoot(), games: await ws.games(), defaultFun: DEFAULT_FUN,
         providers: { claude: claude.available(), openai: openai.available() }, images: images.available(), lgs: { port: LGS_PORT, web: LGS_WEB_PORT } })
     }
     case "GET /games": return json(res, await ws.games())

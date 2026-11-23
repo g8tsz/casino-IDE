@@ -5,6 +5,7 @@ import * as chat from "./chat.js"
 
 export function render(el) {
   el.append(h("h2", app.game || "Casino Studio"), h("div.sub", app.game ? "Where this game stands, and what to do next." : "Pick a game at the top, or start a new one."))
+  if (!app.state.workspaceOk) el.append(h("div.banner.warn", { style: { marginBottom: "12px" } }, h("div", h("b", "Point Casino Studio at your games folder"), `${app.state.workspace} has no _game-kit folder, so New game, Maths runs and Play will not work from here.`), h("div.grow"), h("button.btn.primary", { onclick: () => go("settings") }, "Open Settings")))
   if (!app.game || !app.info) {
     el.append(h("div.card.stack", h("div", "Everything needed to take a slot or burst game from an idea to a Stake upload lives here: files, AI, maths, sounds, play and audit."),
       h("div.row", h("button.btn.primary", { onclick: newGameDialog }, "New game"), h("span.muted", `${app.state.games.length} games in ${app.state.workspace}`))))
