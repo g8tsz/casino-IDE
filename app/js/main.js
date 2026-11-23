@@ -42,8 +42,8 @@ function drawProjects() {
   if (!app.state.games.length) box.append(h("div.empty", "No projects yet. Start one with New, or Add a game folder you already have."))
   // The one you are working on first, then the rest by name.
   for (const g of [...list].sort((a, b) => (b.id === app.game) - (a.id === app.game) || a.id.localeCompare(b.id))) {
-    box.append(h("div.proj" + (g.id === app.game ? ".on" : ""), { title: g.id, onclick: () => setGame(g.id) }, h("i"), h("span.nm", g.id),
-      h("button.x", { title: "Take off the list (the folder is not touched)", onclick: async e => { e.stopPropagation(); await api.post("/games/remove", { id: g.id }); if (app.game === g.id) { await reloadGames(); await setGame("") } else await reloadGames() } }, "×")))
+    box.append(h("div.proj" + (g.id === app.game ? ".on" : ""), { title: g.id, role: "button", tabIndex: 0, "aria-current": g.id === app.game ? "true" : null, onclick: () => setGame(g.id), onkeydown: e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); setGame(g.id) } } }, h("i"), h("span.nm", g.id),
+      h("button.x", { title: "Take off the list (the folder is not touched)", "aria-label": "Remove " + g.id + " from the list", onclick: async e => { e.stopPropagation(); await api.post("/games/remove", { id: g.id }); if (app.game === g.id) { await reloadGames(); await setGame("") } else await reloadGames() } }, "×")))
   }
   document.getElementById("projname").textContent = app.game || "No project open"
 }
