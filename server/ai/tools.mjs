@@ -7,6 +7,7 @@ import * as skills from "../skills.mjs"
 import * as settings from "../settings.mjs"
 import { analyze } from "../mathstats.mjs"
 import { audit } from "../audit.mjs"
+import * as images from "./images.mjs"
 
 const str = { type: "string" }
 // Kept in a fixed order: the tool list is part of the cached prompt prefix.
@@ -29,6 +30,8 @@ export const TOOLS = [
     schema: { type: "object", properties: { path: str, old_text: str, new_text: str }, required: ["path", "old_text", "new_text"], additionalProperties: false } },
   { name: "run_command", write: true, description: "Run a shell command on the user's PC (Windows; cwd is relative to the workspace). Use it for simulations, builds, tests and checks. The user approves each command. Output is returned when it ends (10 minute limit).",
     schema: { type: "object", properties: { command: str, cwd: str }, required: ["command"], additionalProperties: false } },
+  { name: "generate_image", write: true, description: "Generate one image with OpenAI's image model and save it in the workspace (symbols, backgrounds, logos, UI art). One call per image: for a set of symbols call it once per symbol and repeat the same style description in every prompt so the set matches. Describe subject, style, lighting and framing; for symbols say single centred object, no text, and set transparent. Pass reference (a workspace image path) to match an existing image. Costs money per image; the user approves each one. Returns the saved path.",
+    schema: { type: "object", properties: { prompt: str, name: str, dir: str, size: str, transparent: { type: "boolean" }, reference: str }, required: ["prompt", "name", "dir"], additionalProperties: false } },
 ]
 
 export function validate(tool, input) {
@@ -47,11 +50,12 @@ export function describe(name, input) {
   if (name === "write_file") return `Write ${input.path} (${(input.contents || "").length.toLocaleString("en-US")} characters)`
   if (name === "edit_file") return `Edit ${input.path}`
   if (name === "run_command") return `Run: ${input.command}${input.cwd ? "   (in " + input.cwd + ")" : ""}`
+  if (name === "generate_image") return `Generate image ${input.dir}/${input.name}${input.transparent ? " (transparent)" : ""}`
   return name + " " + (input.path || input.query || input.name || input.game || "")
 }
 const clip = (text, n = 60_000) => text.length > n ? text.slice(0, n) + `\n… (${(text.length - n).toLocaleString("en-US")} more characters not shown; read a narrower range)` : text
 
-export async function execute(name, input, { onOutput } = {}) {
+export async function execute(name, input, { onOutput, onImage, game } = {}) {
   switch (name) {
     case "list_dir": {
       const items = await ws.list(input.path)
@@ -103,6 +107,11 @@ export async function execute(name, input, { onOutput } = {}) {
       const cwd = ws.resolve(input.cwd || "")
       const r = await proc.run({ command: input.command, cwd, onData: onOutput })
       return `exit code ${r.code}\n` + clip(r.output.length > 30_000 ? "…" + r.output.slice(-30_000) : r.output)
+    }
+    case "generate_image": {
+      const r = await images.generate({ ...input, game: game || "" })
+      onImage?.(r.path)
+      return `Saved ${r.path} (${Math.round(r.bytes / 1024)} KB, model ${r.model}${r.usd != null ? ", $" + r.usd.toFixed(4) : ""}).`
     }
   }
   throw new Error("Unknown tool " + name)

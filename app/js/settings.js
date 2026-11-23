@@ -48,6 +48,21 @@ export async function render(el) {
   el.append(h("div.card.stack", { style: { marginTop: "12px" } }, h("h3", "Models and prices"), h("div.muted", "Spend is tokens times these prices. Claude prices are Anthropic's list prices. The ChatGPT rows are starting values: check them against OpenAI's price page, and add the models you use."), mt,
     h("div.row", h("button.btn", { onclick: () => { models.push({ id: "", label: "", provider: "openai", in: 0, out: 0, cacheRead: 0, cacheWrite: 0 }); drawModels() } }, "Add a model"), h("button.btn.primary", { onclick: () => savePatch({ models: models.filter(m => m.id) }) }, "Save models"))))
 
+  // --- image generation ---
+  const ip = { textIn: "", imageIn: "", imageOut: "", ...(s.imagePrices || {}) }
+  const imModel = h("input", { type: "text", value: s.imageModel, style: { width: "230px" }, list: "immodels" })
+  const imQual = h("select", ["low", "medium", "high"].map(v => h("option", { value: v, selected: s.imageQuality === v }, v)))
+  const priceIn = k => h("input", { type: "number", step: "any", min: 0, value: ip[k], placeholder: "not set", style: { width: "90px" }, onchange: e => { ip[k] = e.target.value } })
+  el.append(h("div.card.stack", { style: { marginTop: "12px" } }, h("h3", "Image generation (ChatGPT)"),
+    h("div.muted", "Used by the Art panel and when you ask the chat to generate art. Uses your OpenAI key. Image prices are not filled in: copy them from OpenAI's price page, or image cost shows as \"not priced\"."),
+    h("datalist", { id: "immodels" }, ["gpt-image-2.5-sunburst", "gpt-image-2.5-flare", "gpt-image-2.6-sunburst", "gpt-image-2.6-flare", "gpt-image-2", "chatgpt-image-latest"].map(v => h("option", { value: v }))),
+    h("div.row", h("span", "Model"), imModel, h("span", "Default quality"), imQual),
+    h("div.row", h("span", "Prices, $ per 1M tokens:"), h("span.muted", "text in"), priceIn("textIn"), h("span.muted", "image in"), priceIn("imageIn"), h("span.muted", "image out"), priceIn("imageOut")),
+    h("div", h("button.btn.primary", { onclick: () => {
+      const set = ["textIn", "imageIn", "imageOut"].some(k => ip[k] !== "")
+      savePatch({ imageModel: imModel.value.trim() || "gpt-image-2.5-sunburst", imageQuality: imQual.value, imagePrices: set ? { textIn: Number(ip.textIn) || 0, imageIn: Number(ip.imageIn) || 0, imageOut: Number(ip.imageOut) || 0 } : null })
+    } }, "Save"))))
+
   // --- budget + approvals ---
   const budget = h("input", { type: "number", min: 0, step: 1, value: s.monthlyBudget, style: { width: "100px" } })
   const aw = h("input", { type: "checkbox", checked: s.autoApproveWrites }), ac = h("input", { type: "checkbox", checked: s.autoApproveCommands })

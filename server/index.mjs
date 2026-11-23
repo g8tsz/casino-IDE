@@ -15,6 +15,7 @@ import { analyze, DEFAULT_FUN } from "./mathstats.mjs"
 import * as chat from "./ai/chat.mjs"
 import * as claude from "./ai/claude.mjs"
 import * as openai from "./ai/openai.mjs"
+import * as images from "./ai/images.mjs"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const APP = path.resolve(HERE, "..", "app")
@@ -80,7 +81,7 @@ async function api(req, res, url) {
     case "GET /state": {
       const s = settings.publicView()
       return json(res, { settings: s, workspace: ws.root(), repo: ws.repoRoot(), games: await ws.games(), defaultFun: DEFAULT_FUN,
-        providers: { claude: claude.available(), openai: openai.available() }, lgs: { port: LGS_PORT, web: LGS_WEB_PORT } })
+        providers: { claude: claude.available(), openai: openai.available() }, images: images.available(), lgs: { port: LGS_PORT, web: LGS_WEB_PORT } })
     }
     case "GET /games": return json(res, await ws.games())
     case "GET /game": return json(res, ws.gameInfo(q.get("id")))
@@ -171,6 +172,9 @@ async function api(req, res, url) {
       await fsp.unlink(ws.resolve(wavRel))
       return json(res, { path: oggRel, bytes: (await fsp.stat(ws.resolve(oggRel))).size })
     }
+
+    case "POST /image": { const b = await body(req); return json(res, await images.generate(b)) }
+    case "GET /image/gallery": return json(res, await images.gallery(q.get("dir") || ""))
 
     case "GET /lgs/status": return json(res, { up: await lgsUp(), job: lgsJob()?.id || null, web: LGS_WEB_PORT, rgs: LGS_PORT })
     case "POST /lgs/start": {

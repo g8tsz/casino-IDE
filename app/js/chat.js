@@ -60,6 +60,7 @@ async function send(text, opts = {}) {
     }
     else if (ev.type === "tool_output") { const c = cards.get(ev.id); let p = c.querySelector("pre.out"); if (!p) { p = h("pre.out"); c.append(p) } p.textContent = (p.textContent + ev.text).slice(-4000); p.scrollTop = p.scrollHeight }
     else if (ev.type === "tool_done") { const c = cards.get(ev.id); if (ev.error) { c.classList.add("err"); c.append(h("div.bad", ev.text)) } }
+    else if (ev.type === "image") cards.get(ev.id)?.append(h("img.checker", { src: api.rawUrl(ev.path), title: ev.path, style: { maxWidth: "160px", display: "block", marginTop: "6px" } }))
     else if (ev.type === "file_changed") files.reloadIfOpen(ev.path)
     else if (ev.type === "note") bodyEl.append(h("div.note", ev.text))
     else if (ev.type === "usage") {

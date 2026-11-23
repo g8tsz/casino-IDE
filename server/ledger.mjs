@@ -13,8 +13,9 @@ export function cost(modelId, usage) {
   return per(usage.in, m.in) + per(usage.out, m.out) + per(usage.cacheRead, m.cacheRead ?? m.in * 0.1) + per(usage.cacheWrite, m.cacheWrite ?? m.in * 1.25)
 }
 
-export function record({ provider, model, usage, kind, game, chatId, servedBy }) {
-  const usd = cost(servedBy || model, usage)
+// `usd` can be passed in for requests priced another way (image generation).
+export function record({ provider, model, usage, kind, game, chatId, servedBy, usd: given }) {
+  const usd = given !== undefined ? given : cost(servedBy || model, usage)
   const row = { t: new Date().toISOString(), provider, model: servedBy || model, kind: kind || "chat", game: game || "", chatId: chatId || "", ...usage, usd }
   fs.mkdirSync(DATA_DIR, { recursive: true })
   fs.appendFileSync(FILE, JSON.stringify(row) + "\n")

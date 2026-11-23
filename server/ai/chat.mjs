@@ -36,6 +36,7 @@ How to work:
 - New slot math uses Slot Engine 0.4 (TypeScript). New games start from the kit: python _game-kit/new_game.py <folder> "<Name>" --family slot-engine|burst|slot.
 - Math must pass Stake's limits: RTP per mode 90% to 98%, modes within 0.5% of each other, 20 modes at most, payouts in steps of 0.1x, book ids from 0.
 - Frontends are static files with no outside fetches, under 15 MB, and read rgs_url and sessionID from the URL.
+- For art, use generate_image: one call per image, the same style words in every prompt of a set, saved under the game's art/generated folder unless told otherwise. Symbols: transparent background, single centred object, no text.
 - Use math_stats and run_audit to check your work with real numbers instead of estimating.
 - Load a skill with load_skill before specialist work. Skills hold the studio's rules for that kind of job.
 - Say plainly what you did, what you checked and what is still open. Short answers; no filler.
@@ -108,15 +109,16 @@ export async function send({ chatId, text, model, kind, game, mode, skillNames, 
     const id = "t" + (++seq)
     emit({ type: "tool", id, name, summary: describe(name, input), input: name === "write_file" ? { path: input.path } : input })
     if (tool.write) {
-      const auto = name === "run_command" ? s.autoApproveCommands : s.autoApproveWrites
+      // Images cost money each, so they always ask.
+      const auto = name === "generate_image" ? false : name === "run_command" ? s.autoApproveCommands : s.autoApproveWrites
       if (!auto) {
-        emit({ type: "approval", id, name, summary: describe(name, input), preview: name === "write_file" ? input.contents.slice(0, 4000) : name === "edit_file" ? `- ${input.old_text.slice(0, 1500)}\n+ ${input.new_text.slice(0, 1500)}` : input.command })
+        emit({ type: "approval", id, name, summary: describe(name, input), preview: name === "generate_image" ? input.prompt : name === "write_file" ? input.contents.slice(0, 4000) : name === "edit_file" ? `- ${input.old_text.slice(0, 1500)}\n+ ${input.new_text.slice(0, 1500)}` : input.command })
         const ok = await new Promise(resolve => { approvals.set(id, resolve); ctrl.signal.addEventListener("abort", () => resolve(false), { once: true }) })
         if (!ok) { emit({ type: "tool_done", id, error: true, text: "Declined" }); return { text: "The user declined this action.", error: true } }
       }
     }
     try {
-      const out = await execute(name, input, { onOutput: chunk => emit({ type: "tool_output", id, text: chunk }) })
+      const out = await execute(name, input, { game, onOutput: chunk => emit({ type: "tool_output", id, text: chunk }), onImage: p => emit({ type: "image", id, path: p }) })
       const p = touchedPath(name, input); if (p) { touched.add(p); emit({ type: "file_changed", path: p }) }
       emit({ type: "tool_done", id, text: out.slice(0, 1500) })
       return { text: out }

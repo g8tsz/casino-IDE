@@ -35,6 +35,9 @@ const DEFAULTS = {
   autoApproveWrites: false,
   autoApproveCommands: false,
   funRules: null,           // overrides for math fun rules
+  imageModel: "gpt-image-2.5-sunburst",   // OpenAI image model for the Art panel and the generate_image tool
+  imageQuality: "medium",
+  imagePrices: null,        // { textIn, imageIn, imageOut } USD per 1M tokens; null = cost shown as not priced
   keys: {},                 // { claude: "enc:..." | "raw:...", openai: ... }
 }
 
